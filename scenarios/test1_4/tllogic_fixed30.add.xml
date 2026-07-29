@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    tllogic_fixed30.add.xml — the fixed-time baseline.
+
+    No controller, no TraCI, no reaction to traffic or to emergency vehicles: a
+    30 s green / 3 s yellow cycle alternating between the two phases of each
+    intersection, running on SUMO's own clock from start to finish. It is the
+    simplest possible reference point — what a conventional dumb traffic light
+    would do — and the honest thing to compare against before claiming the
+    real-time controller is worth its complexity.
+
+    The state strings are identical to tllogic_static.add.xml, already verified
+    against the link order of the generated network. Only the green duration
+    changes: 30 s instead of the near-infinite value, because here no controller
+    is deciding it.
+
+    Loaded instead of tllogic_static.add.xml in the baseline run.
+    Results: docs/comparison.md
+-->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+
+    <!-- INTERSECTION 1: three approaches (W, E, S) - 12 links -->
+    <tlLogic id="incrocio1" type="static" programID="fixed30" offset="0">
+        <phase duration="30" state="GGggrrrrGGGg"/>  <!-- W+S green -->
+        <phase duration="3"  state="yyyyrrrrGyyy"/>  <!-- W+S yellow -->
+        <phase duration="30" state="rrrrGGGgGrrr"/>  <!-- E green -->
+        <phase duration="3"  state="rrrryyyyGrrr"/>  <!-- E yellow -->
+    </tlLogic>
+
+    <!-- INTERSECTION 2: three approaches (N=links 0-3, E=4-7, W=8-11) - 12 links -->
+    <tlLogic id="incrocio2" type="static" programID="fixed30" offset="0">
+        <phase duration="30" state="rrrrGGGgGGgg"/>  <!-- W+E green -->
+        <phase duration="3"  state="rrrrGyyyyyyy"/>  <!-- W+E yellow -->
+        <phase duration="30" state="GGGgGrrrrrrr"/>  <!-- N green -->
+        <phase duration="3"  state="yyyyGrrrrrrr"/>  <!-- N yellow -->
+    </tlLogic>
+
+    <!-- INTERSECTION 3: three approaches (W, E, S) - 12 links -->
+    <tlLogic id="incrocio3" type="static" programID="fixed30" offset="0">
+        <phase duration="30" state="GGggrrrrGGGg"/>
+        <phase duration="3"  state="yyyyrrrrGyyy"/>
+        <phase duration="30" state="rrrrGGGgGrrr"/>
+        <phase duration="3"  state="rrrryyyyGrrr"/>
+    </tlLogic>
+
+    <!-- INTERSECTION 4: four approaches (N=0-4, E=5-9, S=10-14, W=15-19) - 20 links -->
+    <tlLogic id="incrocio4" type="static" programID="fixed30" offset="0">
+        <phase duration="30" state="GGGggrrrrrGGGggrrrrr"/>  <!-- N-S green -->
+        <phase duration="3"  state="yyyyyrrrrryyyyyrrrrr"/>
+        <phase duration="30" state="rrrrrGGGggrrrrrGGGgg"/>  <!-- E-W green -->
+        <phase duration="3"  state="rrrrryyyyyrrrrryyyyy"/>
+    </tlLogic>
+
+</additional>

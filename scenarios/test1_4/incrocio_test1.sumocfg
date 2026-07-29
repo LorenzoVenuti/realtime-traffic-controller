@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.sumocfg — standard scenario, driven by the real-time controller.
+
+    Three settings here are not defaults, and each has a reason:
+
+      1. additional-files — loads the detectors and the static traffic light
+         programs. Without them SUMO runs its own actuated logic and the external
+         controller has nothing to take over.
+
+      2. step-length 0.1 s instead of the default 1 s. The controller must be able
+         to react to an emergency vehicle within about 100 ms; with 1 s steps the
+         simulation itself would add an uncontrolled delay larger than the deadline
+         being measured. This value must match the controller's own constant.
+
+      3. time-to-teleport -1 — teleporting is disabled. SUMO's default is to
+         "rescue" vehicles stuck too long by moving them; that would quietly hide
+         exactly the queue build-up the controller is supposed to prevent.
+-->
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="incrocio_test1.net.xml"/>
+        <route-files value="incrocio_test1.rou.xml"/>
+        <additional-files value="tllogic_static.add.xml,detectors.add.xml"/>
+    </input>
+
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+        <step-length value="0.1"/>
+    </time>
+
+    <processing>
+        <time-to-teleport value="-1"/>
+        <ignore-route-errors value="true"/>
+    </processing>
+
+    <report>
+        <verbose value="false"/>
+        <no-step-log value="true"/>
+    </report>
+
+    <gui_only>
+        <start value="true"/>
+        <quit-on-end value="true"/>
+    </gui_only>
+
+</configuration>

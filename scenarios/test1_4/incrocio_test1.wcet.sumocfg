@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.wcet.sumocfg — measurement runs (observed worst-case execution
+    time).
+
+    Identical to incrocio_test1.sumocfg except for the demand: it loads
+    incrocio_test1.wcet.rou.xml (continuous flows) instead of the one-off batch of
+    50 vehicles. Same network, same additional files, same 0.1 s step, teleporting
+    still disabled.
+
+    ignore-route-errors matters more here than in the standard scenario: under
+    sustained load some insertions fail temporarily because the approach is
+    occupied. SUMO should retry on the next step, not abort the run.
+-->
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="incrocio_test1.net.xml"/>
+        <route-files value="incrocio_test1.wcet.rou.xml"/>
+        <additional-files value="tllogic_static.add.xml,detectors.add.xml"/>
+    </input>
+
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+        <step-length value="0.1"/>
+    </time>
+
+    <processing>
+        <time-to-teleport value="-1"/>
+        <ignore-route-errors value="true"/>
+    </processing>
+
+    <report>
+        <verbose value="false"/>
+        <no-step-log value="true"/>
+    </report>
+
+    <gui_only>
+        <start value="true"/>
+        <quit-on-end value="true"/>
+    </gui_only>
+
+</configuration>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    detectors.add.xml — E2 (lane area) detectors read by the real-time controller.
+
+    Each detector covers the last 50 m of a lane, immediately upstream of the
+    intersection, which is where a queue actually forms. SUMO exposes for each of
+    them:
+        - haltingVehicles  (stopped / queued vehicles)
+        - meanSpeed
+        - jamLength
+
+    The controller reads jam length through TraCI once per sensing cycle and uses
+    the difference between the two conflicting approaches to decide when the green
+    should switch. 26 detectors, two per approach (one per lane).
+
+    Detector id convention:  det_<intersection>_<direction>_<lane>
+        direction:  W (west), E (east), N (north), S (south)
+        lane:       0 (right) | 1 (left)
+
+    Note on `file="detector_log.xml"`: SUMO writes one XML record per detector per
+    second. It is not used by the controller — the controller reads live values over
+    TraCI — but SUMO requires the attribute. Over a one-hour run the file grows to
+    roughly 10 MB, which is why it is git-ignored.
+-->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+
+    <!-- ============================================================ -->
+    <!-- INTERSECTION 1  (west end: W, E, S)                          -->
+    <!-- ============================================================ -->
+    <!-- from entry_west_1 towards incrocio1 -->
+    <laneAreaDetector id="det_incrocio1_W_0" lane="entry_west_1_to_incrocio1_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio1_W_1" lane="entry_west_1_to_incrocio1_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <!-- from incrocio2, i.e. the eastern approach -->
+    <laneAreaDetector id="det_incrocio1_E_0" lane="incrocio2_to_incrocio1_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio1_E_1" lane="incrocio2_to_incrocio1_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <!-- from entry_south_1 towards incrocio1 -->
+    <laneAreaDetector id="det_incrocio1_S_0" lane="entry_south_1_to_incrocio1_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio1_S_1" lane="entry_south_1_to_incrocio1_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <!-- ============================================================ -->
+    <!-- INTERSECTION 2  (centre of the T: W, E, N)                   -->
+    <!-- ============================================================ -->
+    <laneAreaDetector id="det_incrocio2_W_0" lane="incrocio1_to_incrocio2_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio2_W_1" lane="incrocio1_to_incrocio2_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio2_E_0" lane="incrocio3_to_incrocio2_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio2_E_1" lane="incrocio3_to_incrocio2_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio2_N_0" lane="incrocio4_to_incrocio2_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio2_N_1" lane="incrocio4_to_incrocio2_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <!-- ============================================================ -->
+    <!-- INTERSECTION 3  (east end: W, E, S)                          -->
+    <!-- ============================================================ -->
+    <laneAreaDetector id="det_incrocio3_W_0" lane="incrocio2_to_incrocio3_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio3_W_1" lane="incrocio2_to_incrocio3_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio3_E_0" lane="entry_east_3_to_incrocio3_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio3_E_1" lane="entry_east_3_to_incrocio3_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio3_S_0" lane="entry_south_3_to_incrocio3_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio3_S_1" lane="entry_south_3_to_incrocio3_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <!-- ============================================================ -->
+    <!-- INTERSECTION 4  (north branch: all four directions)          -->
+    <!-- ============================================================ -->
+    <laneAreaDetector id="det_incrocio4_S_0" lane="incrocio2_to_incrocio4_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio4_S_1" lane="incrocio2_to_incrocio4_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio4_N_0" lane="entry_north_4_to_incrocio4_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio4_N_1" lane="entry_north_4_to_incrocio4_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio4_E_0" lane="entry_east_4_to_incrocio4_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio4_E_1" lane="entry_east_4_to_incrocio4_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+    <laneAreaDetector id="det_incrocio4_W_0" lane="entry_west_4_to_incrocio4_0" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+    <laneAreaDetector id="det_incrocio4_W_1" lane="entry_west_4_to_incrocio4_1" pos="-50" endPos="-1" freq="1" file="detector_log.xml"/>
+
+</additional>

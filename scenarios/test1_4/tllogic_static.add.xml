@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    tllogic_static.add.xml — traffic light programs the controller drives.
+
+    These replace the `actuated` programs netconvert generates by default. Actuated
+    means SUMO decides the green duration from its own internal sensors, which is
+    precisely what this project must not have: the point is that an external
+    real-time process owns that decision. A `static` program is the neutral ground
+    the controller can take over.
+
+    Two program families are defined per intersection:
+
+      static_rt     — normal operation. The controller activates it at startup with
+                      setProgram(tl_id, "static_rt") and from then on decides every
+                      phase change itself.
+      emergency_we  — preemption. A single phase holding green along the west-east
+                      corridor, activated when an emergency vehicle approaches and
+                      released afterwards.
+
+    ## Why the green phases last 9999 s
+
+    This looks wrong and is not. A static program keeps its own absolute clock: with
+    a normal 30 s green, when the planner forced an early phase change (setPhase,
+    typically because one approach had a longer queue), SUMO would "correct" it back
+    to its own schedule on the next simulation step. The planner's command silently
+    had no effect under congestion — exactly when it mattered most.
+
+    With a near-infinite duration the program never advances on its own, so the
+    planner is the only authority on green duration. Its own limits (minimum and
+    maximum green) live in the controller, not here.
+
+    Yellow phases stay at 3 s on purpose: after the planner forces yellow, SUMO must
+    advance to the next green by itself — the planner does not act during yellow.
+
+    See docs/notable-bugs.md for how this was found.
+
+    ## Why the state strings look arbitrary
+
+    Each character in `state` maps to one link index of that traffic light in the
+    generated .net.xml, in netconvert's order. That order is a property of the
+    generated network, not something chosen here: the strings below were verified
+    against the committed incrocio_test1.net.xml.
+
+        incrocio1, incrocio2, incrocio3 -> 12 links
+        incrocio4                       -> 20 links
+
+    If the network is ever regenerated with a different netconvert version, these
+    strings must be re-verified before the numbers mean anything.
+-->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+
+    <!-- INTERSECTION 1: three approaches (W, E, S) - 12 links -->
+    <tlLogic id="incrocio1" type="static" programID="static_rt" offset="0">
+        <phase duration="9999" state="GGggrrrrGGGg"/>  <!-- W+S green -->
+        <phase duration="3"    state="yyyyrrrrGyyy"/>  <!-- W+S yellow -->
+        <phase duration="9999" state="rrrrGGGgGrrr"/>  <!-- E green -->
+        <phase duration="3"    state="rrrryyyyGrrr"/>  <!-- E yellow -->
+    </tlLogic>
+
+    <!-- INTERSECTION 2: three approaches (N=links 0-3, E=4-7, W=8-11) - 12 links -->
+    <tlLogic id="incrocio2" type="static" programID="static_rt" offset="0">
+        <phase duration="9999" state="rrrrGGGgGGgg"/>  <!-- W+E green -->
+        <phase duration="3"    state="rrrrGyyyyyyy"/>  <!-- W+E yellow -->
+        <phase duration="9999" state="GGGgGrrrrrrr"/>  <!-- N green -->
+        <phase duration="3"    state="yyyyGrrrrrrr"/>  <!-- N yellow -->
+    </tlLogic>
+
+    <!-- INTERSECTION 3: three approaches (W, E, S) - 12 links -->
+    <tlLogic id="incrocio3" type="static" programID="static_rt" offset="0">
+        <phase duration="9999" state="GGggrrrrGGGg"/>
+        <phase duration="3"    state="yyyyrrrrGyyy"/>
+        <phase duration="9999" state="rrrrGGGgGrrr"/>
+        <phase duration="3"    state="rrrryyyyGrrr"/>
+    </tlLogic>
+
+    <!-- INTERSECTION 4: four approaches (N=0-4, E=5-9, S=10-14, W=15-19) - 20 links -->
+    <tlLogic id="incrocio4" type="static" programID="static_rt" offset="0">
+        <phase duration="9999" state="GGGggrrrrrGGGggrrrrr"/>  <!-- N-S green -->
+        <phase duration="3"    state="yyyyyrrrrryyyyyrrrrr"/>
+        <phase duration="9999" state="rrrrrGGGggrrrrrGGGgg"/>  <!-- E-W green -->
+        <phase duration="3"    state="rrrrryyyyyrrrrryyyyy"/>
+    </tlLogic>
+
+    <!-- ============================================================ -->
+    <!-- EMERGENCY PROGRAMS (west-east preemption)                     -->
+    <!-- ============================================================ -->
+    <!-- One phase, held for 3600 s: the controller decides when to leave it,   -->
+    <!-- by calling setProgram("static_rt") again. Nothing here expires on its  -->
+    <!-- own — a preemption that ended because a timer ran out would be a       -->
+    <!-- coordination bug waiting to happen.                                    -->
+    <tlLogic id="incrocio1" type="static" programID="emergency_we" offset="0">
+        <phase duration="3600" state="GGggrrrrGGGg"/>
+    </tlLogic>
+
+    <tlLogic id="incrocio2" type="static" programID="emergency_we" offset="0">
+        <!-- only the W approach (links 8-11) green: that is the direction the
+             emergency vehicle travels. Everything else red, no conflicts. -->
+        <phase duration="3600" state="rrrrrrrrGGGG"/>
+    </tlLogic>
+
+    <tlLogic id="incrocio3" type="static" programID="emergency_we" offset="0">
+        <phase duration="3600" state="GGggrrrrGGGg"/>
+    </tlLogic>
+
+    <!-- incrocio4 is not on the emergency route, but the program is defined
+         anyway so the controller can preempt any intersection without special
+         cases. Here it mirrors the E-W phase of static_rt. -->
+    <tlLogic id="incrocio4" type="static" programID="emergency_we" offset="0">
+        <phase duration="3600" state="rrrrrGGGggrrrrrGGGgg"/>
+    </tlLogic>
+
+</additional>
