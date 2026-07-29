@@ -80,6 +80,13 @@ hardware. Saying so is part of the analysis, not a footnote to it.
 ## Documentation
 
 - [Architecture](docs/architecture.md) — task set, gateway pattern, shared resources
+- [Design decisions](docs/design-decisions.md) — what was chosen, and what was rejected and why
+- [Schedulability analysis](docs/analysis.md) — measurements, RTA, and why the system stays safe
+  when classical analysis says it should not
+- [Controller comparison](docs/comparison.md) — against fixed-time and SUMO's actuated control
+- [Five bugs worth writing down](docs/notable-bugs.md) — including one wrong diagnosis
+- [Running on Linux](docs/setup-linux-vm.md) — `SCHED_FIFO`, affinity, and how to not invalidate
+  your own measurements
 
 ## License
 
