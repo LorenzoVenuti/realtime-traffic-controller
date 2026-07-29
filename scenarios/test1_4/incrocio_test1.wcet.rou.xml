@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.wcet.rou.xml — sustained demand, for measurement runs.
+
+    The standard scenario injects 50 vehicles in the first 100 s and then empties
+    out. That is fine for a demo and useless for a worst-case execution time: the
+    gateway's heavy job (simulation step, subscription payloads, detector readings)
+    costs more the more vehicles are *present*, so a network that drains samples
+    the expensive case only in a short opening window.
+
+    Here the same ten routes are fed by continuous flows for the whole run, keeping
+    the network loaded from start to finish. The network and the vehicle types are
+    identical to the standard scenario, so the measurements stay comparable.
+
+    Load: 300 veh/h per route (one every 12 s) across 10 routes = 3000 veh/h total.
+    Sustained but not gridlocked — the adaptive planner can still keep up, which is
+    the regime worth measuring. Raise it to stress the system harder.
+-->
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+
+    <!-- ===== Vehicle types (identical to the standard scenario) ===== -->
+    <vType id="car" accel="0.8" decel="4.5" sigma="0.5" length="5" minGap="2.5" maxSpeed="13.89"/>
+    <vType id="emergency" vClass="emergency" accel="1.5" decel="6.0" sigma="0.0"
+           length="6" minGap="1.5" maxSpeed="22.22" guiShape="emergency" color="1,0,0"/>
+
+    <!-- ===== Routes (identical to the standard scenario) ===== -->
+    <route id="route_west_east"   edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+    <route id="route_east_west"   edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1"/>
+    <route id="route_north_south" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_south_1"/>
+    <route id="route_south_north" edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+    <route id="route_west_north"  edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+    <route id="route_east_north"  edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+    <route id="route_north_east"  edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+    <route id="route_north_west"  edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1"/>
+    <route id="route_south_east"  edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+    <route id="route_south_west"  edges="entry_south_1_to_incrocio1 incrocio1_to_entry_west_1"/>
+    <route id="route_emergency"   edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+
+    <!-- ===== Continuous flows: 300 veh/h per route, 0..3600 s ===== -->
+    <!-- The controller stops at its own sim-end (1800 s by default); end=3600
+         covers a one-hour run without touching this file. -->
+    <flow id="f_we" type="car" route="route_west_east"   begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_ew" type="car" route="route_east_west"   begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_ns" type="car" route="route_north_south" begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_sn" type="car" route="route_south_north" begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_wn" type="car" route="route_west_north"  begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_en" type="car" route="route_east_north"  begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_ne" type="car" route="route_north_east"  begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_nw" type="car" route="route_north_west"  begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_se" type="car" route="route_south_east"  begin="0" end="3600" vehsPerHour="300"/>
+    <flow id="f_sw" type="car" route="route_south_west"  begin="0" end="3600" vehsPerHour="300"/>
+
+    <!-- Recurring emergency: one vehicle every 300 s from t=60 s. Over a 1800 s
+         run that is about six DETECT / preempt / restore / CLEAR cycles, so the
+         emergency path is exercised repeatedly instead of once and the event log
+         has enough samples to say something. -->
+    <flow id="f_emergency" type="emergency" route="route_emergency" begin="60" end="3600" period="300"/>
+
+</routes>

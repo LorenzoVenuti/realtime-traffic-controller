@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.rou.xml — demand for the standard scenario.
+
+    50 cars injected over the first 100 s, one every 2 s, spread over 10 routes,
+    plus one emergency vehicle at t=40 s. Short and deterministic: good for
+    watching the controller work, and small enough that a run finishes quickly.
+
+    For sustained load (queues that never drain, which is what a meaningful
+    worst-case execution time needs) use incrocio_test1.wcet.rou.xml instead.
+-->
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <!-- Vehicle types -->
+    <vType id="car" accel="0.8" decel="4.5" sigma="0.5" length="5" minGap="2.5" maxSpeed="13.89"/>
+
+    <!-- Emergency vehicle. vClass="emergency" is what the controller matches on to
+         decide that a vehicle deserves preemption: the decision is based on the
+         vehicle's class, never on its id, so adding more of them changes nothing
+         in the controller. -->
+    <vType id="emergency" vClass="emergency" accel="1.5" decel="6.0" sigma="0.0"
+           length="6" minGap="1.5" maxSpeed="22.22" guiShape="emergency"
+           color="1,0,0"/>
+
+    <!-- Routes: various paths through the network -->
+    <!-- Route 1: West to East (through incrocio1, incrocio2 and incrocio3) -->
+    <route id="route_west_east" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+
+    <!-- Route 2: East to West -->
+    <route id="route_east_west" edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1"/>
+
+    <!-- Route 3: North to South (through incrocio4 and incrocio2) -->
+    <route id="route_north_south" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_south_1"/>
+
+    <!-- Route 4: South to North -->
+    <route id="route_south_north" edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+
+    <!-- Route 5: West to North -->
+    <route id="route_west_north" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+
+    <!-- Route 6: East to North -->
+    <route id="route_east_north" edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4"/>
+
+    <!-- Route 7: North to East -->
+    <route id="route_north_east" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+
+    <!-- Route 8: North to West -->
+    <route id="route_north_west" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1"/>
+
+    <!-- Route 9: South to East -->
+    <route id="route_south_east" edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+
+    <!-- Route 10: South to West (through incrocio1 only) -->
+    <route id="route_south_west" edges="entry_south_1_to_incrocio1 incrocio1_to_entry_west_1"/>
+
+    <!-- Emergency route: the whole west-east corridor, crossing all three
+         intersections on the horizontal axis. Three consecutive preemptions in one
+         trip is the interesting case: the controller has to release each
+         intersection behind the vehicle, not hold them all green at once. -->
+    <route id="route_emergency" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3"/>
+
+    <!-- 50 vehicles, one every 2 s, cycling through the ten routes -->
+    <vehicle id="car_0" type="car" route="route_west_east" depart="0"/>
+    <vehicle id="car_1" type="car" route="route_east_west" depart="2"/>
+    <vehicle id="car_2" type="car" route="route_north_south" depart="4"/>
+    <vehicle id="car_3" type="car" route="route_south_north" depart="6"/>
+    <vehicle id="car_4" type="car" route="route_west_north" depart="8"/>
+    <vehicle id="car_5" type="car" route="route_east_north" depart="10"/>
+    <vehicle id="car_6" type="car" route="route_north_east" depart="12"/>
+    <vehicle id="car_7" type="car" route="route_north_west" depart="14"/>
+    <vehicle id="car_8" type="car" route="route_south_east" depart="16"/>
+    <vehicle id="car_9" type="car" route="route_south_west" depart="18"/>
+
+    <vehicle id="car_10" type="car" route="route_west_east" depart="20"/>
+    <vehicle id="car_11" type="car" route="route_east_west" depart="22"/>
+    <vehicle id="car_12" type="car" route="route_north_south" depart="24"/>
+    <vehicle id="car_13" type="car" route="route_south_north" depart="26"/>
+    <vehicle id="car_14" type="car" route="route_west_north" depart="28"/>
+    <vehicle id="car_15" type="car" route="route_east_north" depart="30"/>
+    <vehicle id="car_16" type="car" route="route_north_east" depart="32"/>
+    <vehicle id="car_17" type="car" route="route_north_west" depart="34"/>
+    <vehicle id="car_18" type="car" route="route_south_east" depart="36"/>
+    <vehicle id="car_19" type="car" route="route_south_west" depart="38"/>
+
+    <!-- Emergency vehicle at t=40 s, when the network is already loaded, so the
+         preemption is visible rather than trivial.
+         NB: this file MUST stay sorted by depart time or SUMO silently drops the
+         vehicle. -->
+    <vehicle id="emergency_0" type="emergency" route="route_emergency" depart="40"/>
+
+    <vehicle id="car_20" type="car" route="route_west_east" depart="40"/>
+    <vehicle id="car_21" type="car" route="route_east_west" depart="42"/>
+    <vehicle id="car_22" type="car" route="route_north_south" depart="44"/>
+    <vehicle id="car_23" type="car" route="route_south_north" depart="46"/>
+    <vehicle id="car_24" type="car" route="route_west_north" depart="48"/>
+    <vehicle id="car_25" type="car" route="route_east_north" depart="50"/>
+    <vehicle id="car_26" type="car" route="route_north_east" depart="52"/>
+    <vehicle id="car_27" type="car" route="route_north_west" depart="54"/>
+    <vehicle id="car_28" type="car" route="route_south_east" depart="56"/>
+    <vehicle id="car_29" type="car" route="route_south_west" depart="58"/>
+
+    <vehicle id="car_30" type="car" route="route_west_east" depart="60"/>
+    <vehicle id="car_31" type="car" route="route_east_west" depart="62"/>
+    <vehicle id="car_32" type="car" route="route_north_south" depart="64"/>
+    <vehicle id="car_33" type="car" route="route_south_north" depart="66"/>
+    <vehicle id="car_34" type="car" route="route_west_north" depart="68"/>
+    <vehicle id="car_35" type="car" route="route_east_north" depart="70"/>
+    <vehicle id="car_36" type="car" route="route_north_east" depart="72"/>
+    <vehicle id="car_37" type="car" route="route_north_west" depart="74"/>
+    <vehicle id="car_38" type="car" route="route_south_east" depart="76"/>
+    <vehicle id="car_39" type="car" route="route_south_west" depart="78"/>
+
+    <vehicle id="car_40" type="car" route="route_west_east" depart="80"/>
+    <vehicle id="car_41" type="car" route="route_east_west" depart="82"/>
+    <vehicle id="car_42" type="car" route="route_north_south" depart="84"/>
+    <vehicle id="car_43" type="car" route="route_south_north" depart="86"/>
+    <vehicle id="car_44" type="car" route="route_west_north" depart="88"/>
+    <vehicle id="car_45" type="car" route="route_east_north" depart="90"/>
+    <vehicle id="car_46" type="car" route="route_north_east" depart="92"/>
+    <vehicle id="car_47" type="car" route="route_north_west" depart="94"/>
+    <vehicle id="car_48" type="car" route="route_south_east" depart="96"/>
+    <vehicle id="car_49" type="car" route="route_south_west" depart="98"/>
+</routes>

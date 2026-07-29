@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.edg.xml — network edges.
+
+    Every road is a pair of one-way edges, two lanes each, 13.89 m/s (50 km/h).
+    Edge ids read as <from>_to_<to>, which makes the route definitions and the
+    detector lane ids readable without consulting the network file.
+
+    The T layout: incrocio1 - incrocio2 - incrocio3 along the horizontal axis, with
+    incrocio4 hanging north of incrocio2. Only incrocio2 has three connected
+    intersections; the others sit at the ends.
+-->
+<edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
+    <!-- INCROCIO 1: connects to incrocio2, entry_west_1, entry_south_1 -->
+    <!-- West: entry_west_1 <-> incrocio1 -->
+    <edge id="entry_west_1_to_incrocio1" from="entry_west_1" to="incrocio1" speed="13.89" numLanes="2"/>
+    <edge id="incrocio1_to_entry_west_1" from="incrocio1" to="entry_west_1" speed="13.89" numLanes="2"/>
+
+    <!-- East: incrocio1 <-> incrocio2 (its only link to another intersection) -->
+    <edge id="incrocio1_to_incrocio2" from="incrocio1" to="incrocio2" speed="13.89" numLanes="2"/>
+    <edge id="incrocio2_to_incrocio1" from="incrocio2" to="incrocio1" speed="13.89" numLanes="2"/>
+
+    <!-- South: incrocio1 <-> entry_south_1 -->
+    <edge id="incrocio1_to_entry_south_1" from="incrocio1" to="entry_south_1" speed="13.89" numLanes="2"/>
+    <edge id="entry_south_1_to_incrocio1" from="entry_south_1" to="incrocio1" speed="13.89" numLanes="2"/>
+
+    <!-- INCROCIO 2: the centre — connects to incrocio1, incrocio3 and incrocio4 -->
+    <!-- West: incrocio1 <-> incrocio2 (already defined above) -->
+
+    <!-- East: incrocio2 <-> incrocio3 -->
+    <edge id="incrocio2_to_incrocio3" from="incrocio2" to="incrocio3" speed="13.89" numLanes="2"/>
+    <edge id="incrocio3_to_incrocio2" from="incrocio3" to="incrocio2" speed="13.89" numLanes="2"/>
+
+    <!-- North: incrocio2 <-> incrocio4 (the vertical branch of the T) -->
+    <edge id="incrocio2_to_incrocio4" from="incrocio2" to="incrocio4" speed="13.89" numLanes="2"/>
+    <edge id="incrocio4_to_incrocio2" from="incrocio4" to="incrocio2" speed="13.89" numLanes="2"/>
+
+    <!-- INCROCIO 3: connects to incrocio2, entry_east_3, entry_south_3 -->
+    <!-- West: incrocio2 <-> incrocio3 (already defined above) -->
+
+    <!-- East: incrocio3 <-> entry_east_3 -->
+    <edge id="incrocio3_to_entry_east_3" from="incrocio3" to="entry_east_3" speed="13.89" numLanes="2"/>
+    <edge id="entry_east_3_to_incrocio3" from="entry_east_3" to="incrocio3" speed="13.89" numLanes="2"/>
+
+    <!-- South: incrocio3 <-> entry_south_3 -->
+    <edge id="incrocio3_to_entry_south_3" from="incrocio3" to="entry_south_3" speed="13.89" numLanes="2"/>
+    <edge id="entry_south_3_to_incrocio3" from="entry_south_3" to="incrocio3" speed="13.89" numLanes="2"/>
+
+    <!-- INCROCIO 4: connects to incrocio2, entry_north_4, entry_east_4, entry_west_4 -->
+    <!-- South: incrocio4 <-> incrocio2 (already defined above) -->
+
+    <!-- North: incrocio4 <-> entry_north_4 -->
+    <edge id="incrocio4_to_entry_north_4" from="incrocio4" to="entry_north_4" speed="13.89" numLanes="2"/>
+    <edge id="entry_north_4_to_incrocio4" from="entry_north_4" to="incrocio4" speed="13.89" numLanes="2"/>
+
+    <!-- East: incrocio4 <-> entry_east_4 -->
+    <edge id="incrocio4_to_entry_east_4" from="incrocio4" to="entry_east_4" speed="13.89" numLanes="2"/>
+    <edge id="entry_east_4_to_incrocio4" from="entry_east_4" to="incrocio4" speed="13.89" numLanes="2"/>
+
+    <!-- West: incrocio4 <-> entry_west_4 -->
+    <edge id="incrocio4_to_entry_west_4" from="incrocio4" to="entry_west_4" speed="13.89" numLanes="2"/>
+    <edge id="entry_west_4_to_incrocio4" from="entry_west_4" to="incrocio4" speed="13.89" numLanes="2"/>
+</edges>

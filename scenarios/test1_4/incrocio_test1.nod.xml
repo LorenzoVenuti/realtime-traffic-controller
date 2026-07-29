@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    incrocio_test1.nod.xml — network nodes.
+
+    Four signalled intersections in a T layout, 80 m apart, with each border node a
+    further 80 m out. Both distances are deliberate: 80 m of approach is long enough
+    to hold a queue the 50 m detectors can measure, and short enough that a queue at
+    one intersection starts to affect the next one — which is the case worth having
+    a coordinated controller for.
+
+    Entry and exit share the same node: traffic enters and leaves the network at the
+    same point, and the direction is carried by the edge, not by the node.
+-->
+<nodes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/nodes_file.xsd">
+    <!-- Signalled intersections -->
+    <node id="incrocio1" x="0.0"   y="0.0"  type="traffic_light"/>
+    <node id="incrocio2" x="80.0"  y="0.0"  type="traffic_light"/>
+    <node id="incrocio3" x="160.0" y="0.0"  type="traffic_light"/>
+    <node id="incrocio4" x="80.0"  y="80.0" type="traffic_light"/>
+
+    <!-- Border nodes, 80 m out from their intersection -->
+    <!-- incrocio1 -->
+    <node id="entry_west_1"  x="-80.0" y="0.0"/>
+    <node id="entry_south_1" x="0.0"   y="-80.0"/>
+
+    <!-- incrocio3 -->
+    <node id="entry_east_3"  x="240.0" y="0.0"/>
+    <node id="entry_south_3" x="160.0" y="-80.0"/>
+
+    <!-- incrocio4 -->
+    <node id="entry_north_4" x="80.0"  y="160.0"/>
+    <node id="entry_east_4"  x="160.0" y="80.0"/>
+    <node id="entry_west_4"  x="0.0"   y="80.0"/>
+</nodes>

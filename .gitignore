@@ -16,6 +16,14 @@ config.local.*
 *.log
 data/
 
+# ── SUMO output ──────────────────────────────────────────────────────────────
+# Written by the simulator, not by hand. detector_log.xml alone reaches ~10 MB
+# per simulated hour: SUMO requires the attribute on every detector, nothing
+# reads the file.
+detector_log.xml
+scenarios/*/logs/
+scenarios/*/*.net.xml.tmp
+
 # ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
