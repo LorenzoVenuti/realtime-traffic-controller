@@ -8,8 +8,9 @@ The point of this project is not the traffic light. It is showing that the timin
 of a concurrent system can be **designed, measured and defended** — including the parts
 where the numbers do not say what you hoped.
 
-> **Status:** work in progress. Documentation, the SUMO test bench and the measurement
-> tooling are published; the controller sources follow. See [Roadmap](#roadmap).
+> **Status:** the system is complete and runnable — controller, scenario and tooling.
+> Still to come: the measurement data behind the analysis, and the scripts that turn it
+> into figures. See [Roadmap](#roadmap).
 
 ## The problem
 
@@ -68,26 +69,44 @@ Linux guest sharing CPUs with the host); the same code on native hardware measur
 orders of magnitude less. A number for a real embedded target would need real embedded
 hardware. Saying so is part of the analysis, not a footnote to it.
 
-## What is here so far
+## Layout
 
 ```
-scenarios/test1_4/   the SUMO test bench: network, demand, detectors, light programs
-scripts/             run the scenario, and run a measurement on Linux
+controller/          the controller itself: C11, POSIX threads, no dependencies
 common/              the shared memory contract between controller and dashboard
 tools/               the dashboard: a read-only observer, builds on its own
+scenarios/test1_4/   the SUMO test bench: network, demand, detectors, light programs
+scripts/             run the scenario, and run a measurement on Linux
 docs/                architecture, analysis, comparison, and what went wrong
 ```
 
-The quickest thing to look at without building anything is the fixed-time baseline,
-which needs only SUMO:
+## Running it
+
+You need SUMO (1.18 or newer, with `sumo` and `netconvert` on `PATH`) and a C11
+compiler. Nothing else.
 
 ```bash
-cd scenarios/test1_4
-sumo-gui -n incrocio_test1.net.xml -r incrocio_test1.rou.xml -a tllogic_fixed30.add.xml --step-length 0.1
+make -C controller
+./scripts/run_demo.sh test1_4
+```
+
+That starts the simulation and drives it. For a live view of which task holds the CPU,
+build `make -C tools` and run `./tools/build/dashboard` in a second terminal.
+
+To see the network move without building anything, the fixed-time baseline needs only
+SUMO:
+
+```bash
+cd scenarios/test1_4 && sumo-gui -n incrocio_test1.net.xml -r incrocio_test1.rou.xml -a tllogic_fixed30.add.xml --step-length 0.1
 ```
 
 That is the dumb traffic light the controller is measured against — see
 [the scenario README](scenarios/test1_4/README.md).
+
+**Measurements are Linux only.** macOS builds and runs for development, through a shim,
+but has no real-time policy and no CPU affinity: timing numbers taken there mean
+nothing. `scripts/run_measurement.sh` refuses to run anywhere else for that reason.
+See [the setup guide](docs/setup-linux-vm.md).
 
 ## Roadmap
 
@@ -96,9 +115,9 @@ That is the dumb traffic light the controller is measured against — see
 - [x] SUMO scenario: 4 intersections, 26 E2 detectors
 - [x] Scenario runner and measurement harness
 - [x] Telemetry contract and dashboard
-- [ ] Controller sources (C11, ~3.4k lines)
-- [ ] Measurement data and analysis
-- [ ] Comparison against static and actuated controllers
+- [x] Controller sources (C11)
+- [ ] Measurement data behind the analysis
+- [ ] Analysis scripts and the remaining comparison figures
 
 ## Documentation
 
