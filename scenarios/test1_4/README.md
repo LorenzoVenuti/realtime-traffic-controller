@@ -84,6 +84,18 @@ of intersection 1's western approach. They are kept as they are because these id
 in the published measurement data and figures; renaming them here would leave the
 artefacts disagreeing with each other for no benefit.
 
+## A warning you will see, and should ignore
+
+Loading the emergency programs makes SUMO print, once per intersection:
+
+```
+Warning: Missing green phase in tlLogic 'incrocio1', program 'emergency_we' for tl-index 4.
+```
+
+That is the point of the program. During a preemption everything outside the emergency
+corridor is held red, so those links never see green while it is active — which is
+precisely why it is only ever active for a few seconds at a time.
+
 ## Generated output, not in git
 
 Running the scenario writes `detector_log.xml` (about 10 MB per simulated hour — SUMO
