@@ -8,8 +8,8 @@ The point of this project is not the traffic light. It is showing that the timin
 of a concurrent system can be **designed, measured and defended** — including the parts
 where the numbers do not say what you hoped.
 
-> **Status:** work in progress. The documentation is being published first, the source
-> follows. See [Roadmap](#roadmap).
+> **Status:** work in progress. Documentation, the SUMO test bench and the measurement
+> tooling are published; the controller sources follow. See [Roadmap](#roadmap).
 
 ## The problem
 
@@ -68,12 +68,35 @@ Linux guest sharing CPUs with the host); the same code on native hardware measur
 orders of magnitude less. A number for a real embedded target would need real embedded
 hardware. Saying so is part of the analysis, not a footnote to it.
 
+## What is here so far
+
+```
+scenarios/test1_4/   the SUMO test bench: network, demand, detectors, light programs
+scripts/             run the scenario, and run a measurement on Linux
+common/              the shared memory contract between controller and dashboard
+tools/               the dashboard: a read-only observer, builds on its own
+docs/                architecture, analysis, comparison, and what went wrong
+```
+
+The quickest thing to look at without building anything is the fixed-time baseline,
+which needs only SUMO:
+
+```bash
+cd scenarios/test1_4
+sumo-gui -n incrocio_test1.net.xml -r incrocio_test1.rou.xml -a tllogic_fixed30.add.xml --step-length 0.1
+```
+
+That is the dumb traffic light the controller is measured against — see
+[the scenario README](scenarios/test1_4/README.md).
+
 ## Roadmap
 
 - [x] Documentation: architecture and design rationale
+- [x] Linux + SUMO environment setup guide
+- [x] SUMO scenario: 4 intersections, 26 E2 detectors
+- [x] Scenario runner and measurement harness
+- [x] Telemetry contract and dashboard
 - [ ] Controller sources (C11, ~3.4k lines)
-- [ ] SUMO scenario: 4 intersections, 22 E2 detectors
-- [ ] Linux + SUMO environment setup guide
 - [ ] Measurement data and analysis
 - [ ] Comparison against static and actuated controllers
 
