@@ -30,6 +30,20 @@ Metrics come from SUMO's `--tripinfo-output`, averaged over vehicles arriving wi
 detection at t = 40.1 s, first preemption at t = 46.8 s, so a **detection-to-green latency of
 about 6.7 s** in simulated time, constant and reproducible across all three seeds.
 
+![Traffic flow under the three control modes](figures/traffic_comparison.png)
+
+The averages in the table hide something the distribution shows: fixed-time is not uniformly
+worse, it is worse *in the tail*. Its time loss spreads past 100 s for a handful of vehicles,
+while both adaptive modes stay compact. A mean that improves by 15% and a tail that shortens by
+a third are different claims, and only the second one is visible above.
+
+![Queue length per intersection over time](figures/queue_timeline.png)
+
+The queues are the mechanism behind those numbers: they build while vehicles are injected, peak
+around 10–13 per intersection, and drain. The pink markers are the emergency events — the
+preemption happens in the middle of the busiest period, which is the case worth testing rather
+than the convenient one.
+
 ## Reading the numbers honestly
 
 All three controllers get **every vehicle through** (51/51). The C-RT sits at ~19.8 s average
