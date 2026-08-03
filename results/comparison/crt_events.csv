@@ -1,0 +1,9 @@
+wall_ns,sim_time_s,event
+959456490076000,40.100,"DETECT vehicle=emergency_0 road=entry_west_1_to_incrocio1"
+959457160112000,46.800,"preempt incrocio1->emergency_we dist=29.3m"
+959457560030000,50.800,"restore incrocio1->static_rt"
+959457690030000,52.100,"preempt incrocio2->emergency_we dist=40.4m"
+959458639989000,61.600,"restore incrocio2->static_rt"
+959458899952000,64.200,"preempt incrocio3->emergency_we dist=33.9m"
+959459310025000,68.300,"restore incrocio3->static_rt"
+959459809999000,73.300,"CLEAR last_vehicle=emergency_0"

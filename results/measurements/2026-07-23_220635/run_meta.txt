@@ -1,0 +1,10 @@
+date        : 2026-07-23_220635
+kernel      : Linux 6.8.0-134-generic aarch64 (Ubuntu 24.04 guest)
+cpus        : 4
+gcc         : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+sumo        : Eclipse SUMO sumo Version 1.18.0
+scenario    : test1_4
+sumocfg     : incrocio_test1.wcet.sumocfg
+sim_end_s   : 3600
+time_scale  : 1.0
+binary_caps : cap_sys_nice=ep
