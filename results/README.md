@@ -44,8 +44,10 @@ machine mid-run. Disagreement would mean the measurement is worthless — see
 
 ## `comparison/`
 
-The same scenario under fixed-time control, SUMO's actuated control, and this controller,
-at seed 42.
+The same scenario under fixed-time control, SUMO's actuated control, and this controller.
+These are the **seed 123** runs — the third row group of the table in comparison.md.
+Reproducing them gives back exactly those numbers, which is the point of publishing the
+files rather than the summary.
 
 | File | What it is |
 |---|---|
@@ -57,7 +59,7 @@ at seed 42.
 Regenerate all of it with:
 
 ```bash
-./scripts/compare.sh 42 600
+./scripts/compare.sh 123 600
 ```
 
 Note that the comparison runs leave SUMO's default teleporting **on**, while the

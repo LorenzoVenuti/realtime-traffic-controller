@@ -8,9 +8,8 @@ The point of this project is not the traffic light. It is showing that the timin
 of a concurrent system can be **designed, measured and defended** — including the parts
 where the numbers do not say what you hoped.
 
-> **Status:** the system is complete and runnable — controller, scenario and tooling.
-> Still to come: the measurement data behind the analysis, and the scripts that turn it
-> into figures. See [Roadmap](#roadmap).
+> Complete: controller, scenario, tooling, and the measurement data every published
+> number comes from.
 
 ## The problem
 
@@ -76,7 +75,8 @@ controller/          the controller itself: C11, POSIX threads, no dependencies
 common/              the shared memory contract between controller and dashboard
 tools/               the dashboard: a read-only observer, builds on its own
 scenarios/test1_4/   the SUMO test bench: network, demand, detectors, light programs
-scripts/             run the scenario, and run a measurement on Linux
+scripts/             run it, measure it, and turn the logs into figures
+results/             the data every published number comes from
 docs/                architecture, analysis, comparison, and what went wrong
 ```
 
@@ -108,16 +108,14 @@ but has no real-time policy and no CPU affinity: timing numbers taken there mean
 nothing. `scripts/run_measurement.sh` refuses to run anywhere else for that reason.
 See [the setup guide](docs/setup-linux-vm.md).
 
-## Roadmap
+## Reproducing the measurements
 
-- [x] Documentation: architecture and design rationale
-- [x] Linux + SUMO environment setup guide
-- [x] SUMO scenario: 4 intersections, 26 E2 detectors
-- [x] Scenario runner and measurement harness
-- [x] Telemetry contract and dashboard
-- [x] Controller sources (C11)
-- [ ] Measurement data behind the analysis
-- [ ] Analysis scripts and the remaining comparison figures
+The raw data is in [`results/`](results/README.md): 259,619 job records from the
+one-hour run, the emergency event log, and the three-way controller comparison. Published
+whole rather than sampled, because the interesting part of timing data is its tail.
+
+Recompute the comparison, or regenerate any figure, with the scripts in `scripts/` —
+`awk` and `gnuplot`, nothing to install.
 
 ## Documentation
 
@@ -129,6 +127,9 @@ See [the setup guide](docs/setup-linux-vm.md).
 - [Five bugs worth writing down](docs/notable-bugs.md) — including one wrong diagnosis
 - [Running on Linux](docs/setup-linux-vm.md) — `SCHED_FIFO`, affinity, and how to not invalidate
   your own measurements
+- [The measurement data](results/README.md) — what was recorded, and how to check it is sound
+- [The scenario](scenarios/test1_4/README.md) — network, demand, and two things that look
+  like mistakes and are not
 
 ## License
 
