@@ -1,0 +1,123 @@
+[
+  {
+    "contract": {
+      "critical_requests": 6,
+      "confirmed_transitions": 6,
+      "signal_records": 14,
+      "max_origin_to_final_ms": 119.983,
+      "max_origin_to_final_sim_s": 4.0
+    },
+    "mode": "normal",
+    "exit": 0,
+    "elapsed_s": 18.469,
+    "confirmed_all_red": 0,
+    "confirmed_emergency": 3,
+    "jobs": 28356,
+    "arrivals": 51
+  },
+  {
+    "contract": {
+      "critical_requests": 0,
+      "confirmed_transitions": 0,
+      "signal_records": 0,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "missing",
+    "exit": 2,
+    "elapsed_s": 18.25,
+    "confirmed_all_red": 4,
+    "confirmed_emergency": 0,
+    "jobs": 28329
+  },
+  {
+    "contract": {
+      "critical_requests": 1,
+      "confirmed_transitions": 0,
+      "signal_records": 2,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "reject",
+    "exit": 2,
+    "elapsed_s": 20.15,
+    "confirmed_all_red": 4,
+    "confirmed_emergency": 0,
+    "jobs": 30034
+  },
+  {
+    "contract": {
+      "critical_requests": 0,
+      "confirmed_transitions": 0,
+      "signal_records": 0,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "stall",
+    "exit": 2,
+    "elapsed_s": 0.431,
+    "confirmed_all_red": 0,
+    "confirmed_emergency": 0,
+    "jobs": 319
+  },
+  {
+    "contract": {
+      "critical_requests": 6,
+      "confirmed_transitions": 6,
+      "signal_records": 10,
+      "max_origin_to_final_ms": 119.987,
+      "max_origin_to_final_sim_s": 4.0
+    },
+    "mode": "freeze",
+    "exit": 2,
+    "elapsed_s": 18.386,
+    "confirmed_all_red": 4,
+    "confirmed_emergency": 3,
+    "jobs": 27078
+  },
+  {
+    "contract": {
+      "critical_requests": 0,
+      "confirmed_transitions": 0,
+      "signal_records": 0,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "overflow",
+    "exit": 2,
+    "elapsed_s": 18.581,
+    "confirmed_all_red": 4,
+    "confirmed_emergency": 0,
+    "jobs": 28560
+  },
+  {
+    "contract": {
+      "critical_requests": 1,
+      "confirmed_transitions": 0,
+      "signal_records": 1,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "transition_fault",
+    "exit": 2,
+    "elapsed_s": 18.561,
+    "confirmed_all_red": 4,
+    "confirmed_emergency": 0,
+    "jobs": 28391
+  },
+  {
+    "contract": {
+      "critical_requests": 1,
+      "confirmed_transitions": 0,
+      "signal_records": 1,
+      "max_origin_to_final_ms": 0.0,
+      "max_origin_to_final_sim_s": 0.0
+    },
+    "mode": "shutdown",
+    "exit": 2,
+    "elapsed_s": 1.685,
+    "confirmed_all_red": 0,
+    "confirmed_emergency": 0,
+    "jobs": 2258
+  }
+]

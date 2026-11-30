@@ -1,5 +1,7 @@
 # Five bugs worth writing down
 
+> Historical 0.1.0 material. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
+
 Every one of these was found by observation, not by reasoning about the code. Three of the
 five appeared **only after changing the execution environment or the time scale** — which is
 itself the lesson: a real-time system tested in one environment has been tested in one

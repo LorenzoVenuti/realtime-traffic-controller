@@ -1,5 +1,7 @@
 # Design decisions
 
+> Historical 0.1.0 material. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
+
 Every choice below was made once, on purpose, with a reason. The discarded alternatives are
 kept because a decision without its rejected options is just a preference.
 

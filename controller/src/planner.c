@@ -1,51 +1,49 @@
 /*
- * planner.c — the phase planner: memory only, no I/O.
+ * planner.c — implementazione del task planner (solo memoria, zero I/O).
  */
 
 #include "planner.h"
 #include "cmdq.h"
 #include "common.h"
 #include "emergency.h"
+#include "eventlog.h"
 #include "rt_task.h"
 #include "snapshot.h"
 #include "tl_config.h"
-
-#include <stdio.h>
+#include "watchdog.h"
 
 void *gl_planner_task(void *arg)
 {
     gl_rt_task_t *self = arg;
     gl_rt_task_start(self);
 
-    /* local tracking: last phase seen, and the simulated time it changed */
+    /* tracking locale: ultima fase vista e istante (simulato) del cambio */
     int    last_phase[GL_NUM_INTERSECTIONS];
     double change_at [GL_NUM_INTERSECTIONS];
     for (int i = 0; i < GL_NUM_INTERSECTIONS; ++i) {
         last_phase[i] = -1;
         change_at [i] = 0.0;
     }
-    int prev_preempted = -1;
 
     gl_snapshot_t snap;
 
     while (!gl_rt_should_stop()) {
         gl_snapshot_read(&snap);
-        if (!snap.valid) {
+        self->job_snapshot_age_ns = gl_snapshot_age_ns(&snap);
+        self->job_sample_age_ns = gl_snapshot_sample_age_ns(&snap);
+        if (snap.valid && self->job_sample_age_ns > GL_SNAPSHOT_MAX_AGE_NS)
+            gl_watchdog_trigger_failsafe("planner snapshot expired");
+        if (!snap.valid || gl_watchdog_failsafe_active()) {
             gl_rt_task_sleep_until_next_period(self);
             continue;
         }
 
-        int preempted = gl_emergency_preempted_tl();
-        /* When an intersection leaves preemption its program was restored from
-         * outside this task. Reset the tracking, or the program change gets
-         * mistaken for a natural phase transition and the green timer starts
-         * from the wrong instant. */
-        if (prev_preempted >= 0 && preempted != prev_preempted)
-            last_phase[prev_preempted] = -1;
-        prev_preempted = preempted;
-
         for (int i = 0; i < GL_NUM_INTERSECTIONS; ++i) {
-            if (i == preempted || snap.tl_stale[i]) continue;
+            if (gl_emergency_controls_tl(i)) {
+                last_phase[i]=-1; /* Restart phase timing after confirmed restoration. */
+                continue;
+            }
+            if (snap.tl_stale[i]) continue;
 
             int phase = snap.tl_phase[i];
             if (phase < 0) continue;
@@ -55,7 +53,7 @@ void *gl_planner_task(void *arg)
                 change_at [i] = snap.sim_time;
             }
 
-            /* only act during the green phases (0 and 2) */
+            /* si interviene solo nelle fasi green (0 o 2) */
             if (phase != 0 && phase != 2) continue;
 
             const gl_tl_config_t *cfg = gl_tl_cfg(i);
@@ -83,34 +81,22 @@ void *gl_planner_task(void *arg)
                     .type   = GL_CMD_SET_PHASE,
                     .prio   = GL_CMDPRIO_PLANNER,
                     .tl_idx = i,
-                    .phase  = phase + 1,   /* 0 -> yellow 1, 2 -> yellow 3 */
+                    .expected_phase = phase,
+                    .phase  = phase + 1,   /* 0 -> giallo 1, 2 -> giallo 3 */
                 };
                 if (gl_cmdq_push(&c) == 0) {
-                    printf("[planner] %s phase %d->%d (%s, t=%.1fs, q_cur=%d q_oth=%d)\n",
-                           GL_TL_IDS[i], phase, phase + 1, why,
-                           snap.sim_time, q_cur, q_oth);
+                    gl_eventlog_push(snap.sim_time,
+                                     "PHASE_REQUEST tl=%s from=%d to=%d reason=%s q_cur=%d q_oth=%d",
+                                     GL_TL_IDS[i], phase, phase + 1, why, q_cur, q_oth);
                 } else {
-                    fprintf(stderr, "[planner] WARN: command queue full (%s)\n",
-                            GL_TL_IDS[i]);
+                    gl_eventlog_push(snap.sim_time, "QUEUE_REJECTED planner tl=%s",
+                                     GL_TL_IDS[i]);
                 }
             }
         }
 
-        /* one status line per cycle */
-        printf("[planner t=%6.1fs] queues =", snap.sim_time);
-        for (int i = 0; i < GL_NUM_INTERSECTIONS; ++i) {
-            int tot = 0;
-            for (int d = 0; d < GL_DIR_COUNT; ++d) tot += snap.queue_len[i][d];
-            printf(" %s=%d", GL_TL_IDS[i], tot);
-        }
-        if (snap.n_emerg > 0) {
-            printf(" | emergency=YES id=%s road=%s preempt=%s",
-                   snap.emerg[0].id, snap.emerg[0].road,
-                   preempted >= 0 ? GL_TL_IDS[preempted] : "-");
-        }
-        printf("\n");
-
         gl_rt_task_sleep_until_next_period(self);
     }
+    gl_rt_task_finish(self);
     return NULL;
 }

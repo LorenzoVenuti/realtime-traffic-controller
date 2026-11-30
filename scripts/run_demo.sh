@@ -1,72 +1,59 @@
 #!/usr/bin/env bash
-# run_demo.sh — start SUMO and the real-time controller on a scenario.
-#
-# Usage:
-#   ./run_demo.sh [scenario]        # default: test1_4
-#
-# Environment:
-#   GUI=1|0            sumo-gui (default) or headless sumo
-#   TRACI_PORT=8813    TraCI server port
-#   CONTROLLER_BIN     controller executable (default: controller/build/greenlight_rt)
-#   CONTROLLER_ARGS    extra controller arguments, e.g. "--time-scale 0.1 --sim-end 90"
-#   CFG_OVERRIDE       use a different .sumocfg from the same scenario directory
-#
-# No sleep between starting SUMO and starting the controller: the controller
-# retries the TraCI connection until the server is up. Sleeping a fixed amount
-# instead would be a race that passes on a fast machine and fails on a loaded one.
+# Launch SUMO and the C controller; keep generated files in a fresh run directory.
+# Usage: GUI=0 ./scripts/run_demo.sh test1_4 [controller arguments...]
+# CFG_OVERRIDE selects a scenario config. CONTROLLER_ARGS is legacy whitespace-
+# separated input; use positional arguments for paths containing spaces.
 set -euo pipefail
-
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-
 SCENARIO="${1:-test1_4}"
+if [[ $# -gt 0 ]]; then shift; fi
 SCEN_DIR="$ROOT/scenarios/$SCENARIO"
-[[ -d "$SCEN_DIR" ]] || { echo "[run_demo] scenario '$SCENARIO' not found in $ROOT/scenarios"; exit 1; }
-
+[[ -d "$SCEN_DIR" ]] || { echo "[run_demo] unknown scenario: $SCENARIO" >&2; exit 1; }
 TRACI_PORT="${TRACI_PORT:-8813}"
 GUI="${GUI:-1}"
 CONTROLLER_BIN="${CONTROLLER_BIN:-$ROOT/controller/build/greenlight_rt}"
-CONTROLLER_ARGS="${CONTROLLER_ARGS:-}"
-
-cd "$SCEN_DIR"
-
-# ----- 1) locate the scenario files, regenerate the network if stale -----
-NOD_FILE="$(ls ./*.nod.xml)"
-BASE="${NOD_FILE%.nod.xml}"
-EDG_FILE="$BASE.edg.xml"
-NET_FILE="$BASE.net.xml"
-CFG_FILE="${CFG_OVERRIDE:-$BASE.sumocfg}"
-
-if [[ ! -f "$NET_FILE" || "$NOD_FILE" -nt "$NET_FILE" || "$EDG_FILE" -nt "$NET_FILE" ]]; then
-    echo "[run_demo] (re)generating $NET_FILE with netconvert..."
-    netconvert \
-        --node-files="$NOD_FILE" \
-        --edge-files="$EDG_FILE" \
-        --output-file="$NET_FILE" \
-        --tls.default-type=static
-    echo "[run_demo] NOTE: traffic light state strings are positional over the link"
-    echo "[run_demo]       order of this file. Re-verify them if netconvert changed version."
+CFG_FILE="${CFG_OVERRIDE:-incrocio_test1.sumocfg}"
+[[ "$CFG_FILE" = /* ]] || CFG_FILE="$SCEN_DIR/$CFG_FILE"
+[[ -f "$CFG_FILE" ]] || { echo "[run_demo] missing config: $CFG_FILE" >&2; exit 1; }
+mkdir -p "$ROOT/results/runs"
+RUN_DIR="$(mktemp -d "$ROOT/results/runs/${SCENARIO}_$(date +%Y%m%d_%H%M%S).XXXXXX")"
+echo "[run_demo] output: $RUN_DIR"
+cp "$SCEN_DIR/detectors.add.xml" "$RUN_DIR/detectors.add.xml"
+# Reuse the packaged, functionally checked network while topology inputs are
+# unchanged. Regeneration needs a working netconvert installation.
+PACKAGED_NET="$SCEN_DIR/incrocio_test1.net.xml"
+if [[ -f "$PACKAGED_NET" && ! "$SCEN_DIR/incrocio_test1.nod.xml" -nt "$PACKAGED_NET" &&
+      ! "$SCEN_DIR/incrocio_test1.edg.xml" -nt "$PACKAGED_NET" ]]; then
+    cp "$PACKAGED_NET" "$RUN_DIR/network.net.xml"
+else
+    netconvert --node-files "$SCEN_DIR/incrocio_test1.nod.xml" \
+        --edge-files "$SCEN_DIR/incrocio_test1.edg.xml" \
+        --output-file "$RUN_DIR/network.net.xml" --tls.default-type=static
 fi
-
-# ----- 2) start SUMO as a TraCI server -----
+controller_args=(--traci-port "$TRACI_PORT" --log-dir "$RUN_DIR/logs")
+if [[ -n "${CONTROLLER_ARGS:-}" ]]; then
+    read -r -a legacy_args <<< "$CONTROLLER_ARGS"
+    controller_args+=("${legacy_args[@]}")
+fi
+controller_args+=("$@")
 if [[ "$GUI" == "1" ]]; then SUMO_BIN=sumo-gui; else SUMO_BIN=sumo; fi
-echo "[run_demo] starting $SUMO_BIN on TraCI port $TRACI_PORT (scenario $SCENARIO)..."
-"$SUMO_BIN" -c "$CFG_FILE" \
-            --remote-port "$TRACI_PORT" \
-            --num-clients 1 &
+"$SUMO_BIN" -c "$CFG_FILE" --net-file "$RUN_DIR/network.net.xml" \
+    --additional-files "$SCEN_DIR/tllogic_static.add.xml,$RUN_DIR/detectors.add.xml" \
+    --remote-port "$TRACI_PORT" --num-clients 1 &
 SUMO_PID=$!
-
 cleanup() {
-    echo
-    echo "[run_demo] stopping $SUMO_BIN (pid $SUMO_PID)..."
     kill "$SUMO_PID" 2>/dev/null || true
     wait "$SUMO_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
+# Defaults precede caller arguments, which can explicitly select another log dir.
+controller_status=0
+"$CONTROLLER_BIN" "${controller_args[@]}" || controller_status=$?
+# CLOSE must finish so SUMO can flush detector/trip outputs before cleanup.
+for _ in $(seq 1 50); do
+    kill -0 "$SUMO_PID" 2>/dev/null || break
+    sleep 0.1
+done
 
-# ----- 3) start the controller -----
-echo "[run_demo] starting controller: $CONTROLLER_BIN $CONTROLLER_ARGS"
-# shellcheck disable=SC2086
-"$CONTROLLER_BIN" $CONTROLLER_ARGS
-
-echo "[run_demo] controller exited, shutting down."
+exit "$controller_status"

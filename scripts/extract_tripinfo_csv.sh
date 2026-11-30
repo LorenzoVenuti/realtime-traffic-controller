@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# extract_tripinfo_csv.sh — per-vehicle CSV from one or more SUMO tripinfo
-# files, with a 'label' column so several control modes can share one file,
-# ready for scripts/plots/plot_traffic_comparison.gp.
+# extract_tripinfo_csv.sh — estrae un CSV per-veicolo da uno o piu' file
+# tripinfo di SUMO, con una colonna 'label' per distinguere le modalita'
+# di controllo (static/actuated/C-RT) nello stesso file, pronto per
+# scripts/plots/plot_traffic_comparison.gp.
 #
-# Usage: ./extract_tripinfo_csv.sh "label:path.xml" [...] > output.csv
+# Uso: ./extract_tripinfo_csv.sh "etichetta:percorso.xml" [...] > output.csv
 set -euo pipefail
 
 echo "label,id,depart,arrival,waitingTime,timeLoss,duration"
@@ -11,7 +12,7 @@ echo "label,id,depart,arrival,waitingTime,timeLoss,duration"
 for arg in "$@"; do
     label="${arg%%:*}"
     file="${arg#*:}"
-    [[ -f "$file" ]] || { echo "[extract_tripinfo_csv] file not found: $file" >&2; continue; }
+    [[ -f "$file" ]] || { echo "[extract_tripinfo_csv] file non trovato: $file" >&2; continue; }
 
     awk -v label="$label" '
         /<tripinfo / {

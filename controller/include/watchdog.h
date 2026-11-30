@@ -1,28 +1,23 @@
 /*
- * watchdog.h — supervision: heartbeats and the failsafe.
+ * watchdog.h — Task di sorveglianza (M3): heartbeat + failsafe.
  *
- * Watches the heartbeat every task already advances in rt_task.c. If one stops
- * advancing for longer than its threshold, the watchdog forces every traffic
- * light to red and latches: from that point the gateway rejects any subsequent
- * phase or program command, permanently, until the process is restarted.
+ * Sorveglia l'avanzamento (heartbeat, gia' aggiornato da ogni task in
+ * rt_task.c) dei task registrati. Se uno smette di avanzare per piu' di
+ * GL_WATCHDOG_STALL_PERIODS periodi propri, attiva il failsafe: tutti i
+ * TL a rosso (GL_CMD_FAILSAFE) e blocco permanente (latch, non si
+ * resetta da solo) di qualunque comando SET_PHASE/SET_PROGRAM successivo
+ * — vedi il controllo in gateway.c.
  *
- * The latch is the important part. A stuck controller that recovers halfway —
- * some lights driven, some frozen — is more dangerous than one that stops in a
- * state everybody understands. All red is not a working traffic system, but it
- * is a safe one.
+ * Limite noto e deliberato: se e' il *gateway* a bloccarsi, il failsafe
+ * non puo' eseguirsi, perche' nessuno drena piu' la coda comandi (il
+ * gateway e' l'unico proprietario del socket, ARCHITETTURA.md par. 4).
+ * Il watchdog rileva comunque il blocco e lo logga: la correzione in
+ * quel caso appartiene al livello di processo (supervisione esterna,
+ * es. restart automatico), non al livello di thread — discusso in
+ * ARCHITETTURA.md par. 8.
  *
- * Known and deliberate limit: if the *gateway* is what stalls, the failsafe
- * cannot execute, because nobody is draining the command queue any more — the
- * gateway is the sole owner of the socket. The watchdog still detects and logs
- * the stall. Recovery in that case belongs to the process level (external
- * supervision, automatic restart), not to the thread level. Pretending
- * otherwise would mean giving a second task access to the socket, reintroducing
- * exactly the concurrent access this architecture exists to prevent. See
- * docs/architecture.md.
- *
- * The watchdog also does not watch itself: a stalled watchdog cannot detect its
- * own stall. That is inherent to single-watchdog designs, and it is stated here
- * rather than left for someone to discover.
+ * Il watchdog non sorveglia se stesso: e' un limite noto dei design a
+ * singolo watchdog (un watchdog bloccato non può rilevare se stesso).
  */
 
 #ifndef GREENLIGHT_WATCHDOG_H
@@ -32,16 +27,21 @@
 
 #include <stdbool.h>
 
-/* Register a task to supervise. Called from main() with a pointer that stays
- * valid for the whole run. Up to four slots; returns 0 on success, -1 when they
- * are exhausted. */
+/* Registra un task da sorvegliare. Va chiamata da main() con un
+ * puntatore che resta valido per tutta la run (le gl_rt_task_t sono
+ * variabili locali di main(), unite con join prima del return: va bene).
+ * Max 4 slot. Ritorna 0 su successo, -1 se gli slot sono esauriti. */
 int gl_watchdog_register(gl_rt_task_t *t);
 
-/* True once the failsafe has fired. It latches: it stays true until the process
- * restarts. Consulted by the gateway to reject non-failsafe commands. */
+/* true se il failsafe e' stato attivato (latch: resta true fino a
+ * riavvio del processo). Consultata da gateway.c per rifiutare i
+ * comandi SET_PHASE/SET_PROGRAM non-failsafe. */
 bool gl_watchdog_failsafe_active(void);
 
-/* Task body; arg is the task's own gl_rt_task_t*. */
+/* Latch all-red for a detected control fault, using reserved queue admission. */
+void gl_watchdog_trigger_failsafe(const char *reason);
+
+/* Corpo del task (arg = gl_rt_task_t* di se stesso). */
 void *gl_watchdog_task(void *arg);
 
 #endif /* GREENLIGHT_WATCHDOG_H */

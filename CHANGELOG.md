@@ -3,6 +3,28 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- Bounded shared reservations for two same-route priority vehicles, including police and ambulance pairs.
+- Per-vehicle identity/progress tracking and per-intersection completion state.
+- Four critical transition slots, duplicate-TL admission rejection and explicit excess-demand faults.
+- A 600-second scenario with 120 ordinary vehicles and four priority vehicles in two pairs.
+- Independent FCD checks that every convoy member clears before normal restoration.
+- 37 focused tests plus convoy and original fault-scenario verification.
+
+### Changed
+
+- Keep ordinary traffic optimization best effort and state the unproven native hard-real-time boundary explicitly.
+- Extend functional traffic observation to 600 simulated seconds without changing task or request deadlines.
+- Restore only after all known priority vehicles have cleared; fail on a hold timeout rather than releasing beneath a follower.
+- Bring the public runtime forward to the bounded protocol/I/O/failsafe/release-accounting corrections and timed yellow/all-red path developed after 0.1.0.
+
+### Known limitations
+
+- Nominal Linux VM timing acceptance fails: three critical late-start handler jobs and eight cancelled releases trigger failsafe; gateway has six misses and 22 skips. Functional convoy/regression checks pass, and the timing failure remains published explicitly.
+
 ## [0.1.0] - 2026-08-03
 
 First public release. The complete system, the data it was measured on, and the

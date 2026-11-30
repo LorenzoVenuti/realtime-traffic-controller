@@ -1,16 +1,14 @@
 /*
- * rt_task.c — periodic real-time tasks (pthreads + SCHED_FIFO).
+ * rt_task.c — helper per task RT periodici (pthread + SCHED_FIFO).
  *
- * Without the privileges for SCHED_FIFO the code falls back to SCHED_OTHER with
- * a warning. That is fine for development; for measurements it is not, which is
- * why the warning is loud and the measurement script checks for it. Real runs
- * need Linux plus either sudo or
- * `setcap cap_sys_nice+ep ./build/greenlight_rt`.
+ * Senza privilegi per SCHED_FIFO il codice ricade su SCHED_OTHER con un
+ * warning (utile in sviluppo; per le misure RT: Linux + sudo oppure
+ * `setcap cap_sys_nice+ep ./build/greenlight_rt`).
  *
- * Portability: macOS has no clock_nanosleep/TIMER_ABSTIME, so absolute sleep is
- * emulated with a relative nanosleep recomputed from CLOCK_MONOTONIC. Accurate
- * enough for functional development, NOT for the jitter measurements — those are
- * Linux only.
+ * Nota portabilita': macOS non ha clock_nanosleep/TIMER_ABSTIME, quindi
+ * lo sleep assoluto e' emulato con nanosleep relativo ricalcolato da
+ * CLOCK_MONOTONIC. La precisione e' sufficiente per lo sviluppo
+ * funzionale, NON per le misure di jitter della relazione (solo Linux).
  */
 
 #include "rt_task.h"
@@ -28,9 +26,15 @@
 #include <time.h>
 
 static atomic_bool g_stop = false;
+static atomic_bool g_failed = false;
+static bool G_require_fifo;
+static void (*G_fault_handler)(const char *);
+static atomic_bool G_contract_failed;
+void gl_rt_set_fault_handler(void (*handler)(const char *)) { G_fault_handler=handler; }
+void gl_rt_require_fifo(bool required) { G_require_fifo = required; }
 
-/* Watchdog test hook: see gl_rt_debug_freeze in rt_task.h. Disabled by default
- * (G_freeze_after_s < 0). */
+/* Hook di test/demo per il watchdog (M3): vedi gl_rt_debug_freeze in
+ * rt_task.h. Disattivo di default (G_freeze_after_s < 0). */
 static char   G_freeze_name[32] = "";
 static double G_freeze_after_s  = -1.0;
 
@@ -41,9 +45,11 @@ void gl_rt_debug_freeze(const char *task_name, double after_s)
 }
 
 void gl_rt_request_stop(void)  { atomic_store(&g_stop, true);  }
+void gl_rt_request_failure(void) { atomic_store(&g_failed, true); gl_rt_request_stop(); }
+bool gl_rt_failed(void) { return atomic_load(&g_failed); }
 bool gl_rt_should_stop (void)  { return  atomic_load(&g_stop); }
 
-/* ---- portable absolute sleep on CLOCK_MONOTONIC ---- */
+/* ---- sleep assoluto su CLOCK_MONOTONIC, portabile ---- */
 static int sleep_until_abs(const struct timespec *abs_t)
 {
 #if defined(__APPLE__)
@@ -54,12 +60,12 @@ static int sleep_until_abs(const struct timespec *abs_t)
         rel.tv_nsec = abs_t->tv_nsec - now.tv_nsec;
         if (rel.tv_nsec < 0) { rel.tv_nsec += 1000000000L; rel.tv_sec -= 1; }
         if (rel.tv_sec < 0 || (rel.tv_sec == 0 && rel.tv_nsec == 0))
-            return 0;                      /* release time already passed */
+            return 0;                      /* release gia' passato */
         if (nanosleep(&rel, NULL) == 0)
             return 0;
         if (errno != EINTR)
             return -1;
-        /* EINTR: recompute what is left and retry */
+        /* EINTR: ricalcola il residuo e riprova */
     }
 #else
     int rc;
@@ -78,8 +84,8 @@ int gl_mutex_init_pi(pthread_mutex_t *m)
 
     int rc = pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);
     if (rc != 0)
-        fprintf(stderr, "[rt_task] WARN: PTHREAD_PRIO_INHERIT unavailable "
-                        "(%s), falling back to a standard mutex.\n", strerror(rc));
+        fprintf(stderr, "[rt_task] WARN: PTHREAD_PRIO_INHERIT non disponibile "
+                        "(%s), uso mutex standard.\n", strerror(rc));
 
     rc = pthread_mutex_init(m, &attr);
     pthread_mutexattr_destroy(&attr);
@@ -97,10 +103,10 @@ static int try_sched_fifo(pthread_attr_t *attr, int prio)
     return pthread_attr_setschedparam(attr, &sp);
 }
 
-/* Pin the attribute set to the single core GL_RT_AFFINITY_CPU. Linux only:
- * pthread_attr_setaffinity_np is glibc-specific and does not exist on macOS or
- * BSD. Its absence does not affect functional correctness, only how repeatable
- * measurements are — and measurements are taken on Linux anyway. */
+/* Vincola l'attr al singolo core GL_RT_AFFINITY_CPU. Solo Linux: e' glibc-
+ * specifico (pthread_attr_setaffinity_np non esiste su macOS/BSD), non
+ * incide sulla correttezza funzionale se assente, solo sulla ripetibilita'
+ * delle misure (da fare comunque solo su Linux, vedi ROADMAP_DEV S2.16). */
 static void init_attr(pthread_attr_t *attr)
 {
     pthread_attr_init(attr);
@@ -109,13 +115,17 @@ static void init_attr(pthread_attr_t *attr)
     CPU_ZERO(&cpuset);
     CPU_SET(GL_RT_AFFINITY_CPU, &cpuset);
     if (pthread_attr_setaffinity_np(attr, sizeof cpuset, &cpuset) != 0)
-        fprintf(stderr, "[rt_task] WARN: setaffinity failed, measurements may be "
-                        "less repeatable.\n");
+        fprintf(stderr, "[rt_task] WARN: setaffinity fallita, misure potenzialmente "
+                        "meno ripetibili.\n");
 #endif
 }
 
 int gl_rt_task_create(gl_rt_task_t *t)
 {
+    if (!t || !t->name || !t->entry || t->period_ns <= 0) {
+        fprintf(stderr, "[rt_task] ERROR: task non valido (periodo deve essere positivo).\n");
+        return -1;
+    }
     if (t->deadline_ns <= 0)
         t->deadline_ns = t->period_ns;   /* default D = T */
 
@@ -130,15 +140,14 @@ int gl_rt_task_create(gl_rt_task_t *t)
             fifo_ok = true;
     }
 
+    if (G_require_fifo && !fifo_ok) { pthread_attr_destroy(&attr); return -1; }
+
     int rc = pthread_create(&t->tid, &attr, t->entry, t->arg);
-    if (rc == EPERM && fifo_ok) {
-        /* No CAP_SYS_NICE. Retry as an ordinary thread rather than failing to
-         * start: useful during development, and reported clearly enough that
-         * nobody mistakes such a run for a measurement. */
+    if (rc == EPERM && fifo_ok && !G_require_fifo) {
+        /* Fallback: mancano i privilegi (CAP_SYS_NICE). SCHED_OTHER. */
         fprintf(stderr,
-            "[rt_task] WARN: task '%s' cannot use SCHED_FIFO (no CAP_SYS_NICE), "
-            "falling back to SCHED_OTHER.\n", t->name);
-        fifo_ok = false;
+            "[rt_task] WARN: task '%s' non puo' usare SCHED_FIFO (manca CAP_SYS_NICE), "
+            "ricado su SCHED_OTHER.\n", t->name);
         pthread_attr_destroy(&attr);
         init_attr(&attr);
         rc = pthread_create(&t->tid, &attr, t->entry, t->arg);
@@ -150,9 +159,22 @@ int gl_rt_task_create(gl_rt_task_t *t)
                 t->name, rc, strerror(rc));
         return -1;
     }
-    fprintf(stderr, "[rt_task] task '%s' created (prio=%d, policy=%s, T=%ld ms)\n",
-            t->name, t->prio, fifo_ok ? "SCHED_FIFO" : "SCHED_OTHER",
-            t->period_ns / (1000L * 1000L));
+    int actual_policy = -1;
+    struct sched_param actual_param = { 0 };
+    int sched_rc = pthread_getschedparam(t->tid, &actual_policy, &actual_param);
+    const char *policy_name = sched_rc != 0 ? "UNKNOWN" :
+                              actual_policy == SCHED_FIFO ? "SCHED_FIFO" :
+                              actual_policy == SCHED_RR ? "SCHED_RR" :
+                              actual_policy == SCHED_OTHER ? "SCHED_OTHER" : "OTHER";
+    fprintf(stderr, "[rt_task] task '%s' creato (requested_prio=%d, "
+                    "policy=%s, actual_prio=%d, T=%ld ms, D=%ld ms)\n",
+            t->name, t->prio, policy_name, actual_param.sched_priority,
+            t->period_ns / (1000L * 1000L), t->deadline_ns / (1000L * 1000L));
+    if (G_require_fifo && (sched_rc != 0 || actual_policy != SCHED_FIFO)) {
+        gl_rt_request_failure();
+        pthread_join(t->tid, NULL);
+        return -1;
+    }
     return 0;
 }
 
@@ -173,63 +195,76 @@ void gl_rt_task_start(gl_rt_task_t *t)
     t->next_release = now;
     gl_ts_add_ns(&t->next_release, t->period_ns);
 
-    /* Logging bootstrap: job #0 — the one running right after this call — has no
-     * release time measured by a previous sleep, because there is none yet.
-     * 'now' is a reasonable approximation, and it is the only imprecise job in a
-     * whole run. */
+    /* Bootstrap del logging: il job #0 (quello che gira ora, subito dopo
+     * gl_rt_task_start) non ha un "release" misurato da una sleep
+     * precedente perche' non esiste ancora; usiamo 'now' come
+     * approssimazione ragionevole (unico job impreciso su un'intera run). */
     t->job_release = now;
     t->job_start   = now;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t->job_cpu_start);
+    t->job_simstep_roundtrip_ns = 0;
+    t->job_snapshot_age_ns = UINT64_MAX;
+    t->job_sample_age_ns = UINT64_MAX;
     t->job_seq     = 0;
+    t->job_open = true;
     t->debug_start = now;
 
     gl_telemetry_set_state(t->telemetry_slot, GL_TASK_STATE_RUNNING);
 }
 
+void gl_rt_task_finish(gl_rt_task_t *t)
+{
+    if (!t->job_open) return;
+    struct timespec body_end, cpu_end;
+    clock_gettime(CLOCK_MONOTONIC, &body_end);
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu_end);
+    gl_telemetry_bump_activation(t->telemetry_slot);
+    size_t record = gl_logbuf_push(t->name, t->job_seq, ts_to_ns(&t->job_release),
+        ts_to_ns(&t->job_start), ts_to_ns(&body_end), 0,
+        ts_to_ns(&cpu_end) - ts_to_ns(&t->job_cpu_start), t->job_simstep_roundtrip_ns,
+        0, t->job_snapshot_age_ns);
+    struct timespec completed;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu_end);
+    clock_gettime(CLOCK_MONOTONIC, &completed);
+    uint64_t end = ts_to_ns(&completed);
+    bool miss = end > ts_to_ns(&t->job_release) + (uint64_t)t->deadline_ns;
+    uint64_t skipped = 0, cancelled = 0;
+    bool notify = false;
+    if (miss && t->enforce_deadline) {
+        atomic_store(&g_failed,true);
+        notify = !atomic_exchange(&G_contract_failed,true);
+    }
+    if (end >= ts_to_ns(&t->next_release) &&
+        (!t->enforce_deadline || atomic_load(&G_contract_failed))) {
+        uint64_t elapsed = (end-ts_to_ns(&t->next_release))/(uint64_t)t->period_ns+1;
+        if (t->enforce_deadline) cancelled=elapsed;
+        else skipped=elapsed;
+        gl_ts_add_ns(&t->next_release,(long)(elapsed*(uint64_t)t->period_ns));
+    }
+    gl_logbuf_complete(record,end,miss,ts_to_ns(&cpu_end)-ts_to_ns(&t->job_cpu_start),
+                       skipped,t->job_sample_age_ns,cancelled);
+    if (notify && G_fault_handler) G_fault_handler("critical job deadline missed");
+    if (miss) { ++t->deadline_misses; gl_telemetry_bump_deadline_miss(t->telemetry_slot); }
+    ++t->job_seq;
+    atomic_fetch_add(&t->heartbeat, 1);
+    t->job_open = false;
+}
+
 void gl_rt_task_sleep_until_next_period(gl_rt_task_t *t)
 {
-    atomic_fetch_add(&t->heartbeat, 1);
-    gl_telemetry_bump_activation(t->telemetry_slot);
-
-    /* 'now' is the end of the job that has just finished its body: its release
-     * and start were captured at the END of the previous sleep, at the bottom of
-     * this same function. */
+    gl_rt_task_finish(t);
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
 
-    /* A deadline miss means the job finished after its own deadline
-     * (job_release + deadline_ns), which is not necessarily the next release
-     * (job_release + period_ns). For most tasks D == T and the two coincide; the
-     * TraCI gateway is the exception — see rt_task.h and docs/notable-bugs.md. */
-    struct timespec deadline_abs = t->job_release;
-    gl_ts_add_ns(&deadline_abs, t->deadline_ns);
-    bool miss = (now.tv_sec  > deadline_abs.tv_sec) ||
-                (now.tv_sec == deadline_abs.tv_sec && now.tv_nsec >= deadline_abs.tv_nsec);
-    if (miss) {
-        t->deadline_misses++;
-        gl_telemetry_bump_deadline_miss(t->telemetry_slot);
-    }
-
-    /* If the job overran its next scheduled release, resynchronise to a future
-     * period instead of chasing the original schedule. Otherwise one long job is
-     * followed by a burst of back-to-back jobs trying to catch up, which is both
-     * useless and hard to read in the measurements. */
-    if ((now.tv_sec  > t->next_release.tv_sec) ||
-        (now.tv_sec == t->next_release.tv_sec && now.tv_nsec >= t->next_release.tv_nsec)) {
-        t->next_release = now;
-    }
-
-    gl_logbuf_push(t->name, t->job_seq, ts_to_ns(&t->job_release),
-                  ts_to_ns(&t->job_start), ts_to_ns(&now), miss ? 1 : 0);
-    t->job_seq++;
-
-    /* Watchdog test hook, disabled by default: if configured for this task and
-     * the delay has elapsed, stall here forever with a frozen heartbeat instead
-     * of continuing the periodic cycle. Still responsive to global shutdown. */
+    /* Hook di test/demo del watchdog (M3, disattivo di default): se
+     * configurato per questo task e il tempo e' scaduto, si blocca qui
+     * per sempre (heartbeat congelato) invece di continuare il ciclo
+     * periodico normale. Resta comunque reattivo allo shutdown globale. */
     if (G_freeze_after_s >= 0.0 && strcmp(t->name, G_freeze_name) == 0) {
         double elapsed_s = (double)(ts_to_ns(&now) - ts_to_ns(&t->debug_start)) / 1e9;
         if (elapsed_s >= G_freeze_after_s) {
-            fprintf(stderr, "[rt_task] DEBUG: task '%s' stalling deliberately "
-                            "(watchdog test, t=%.1fs)\n", t->name, elapsed_s);
+            fprintf(stderr, "[rt_task] DEBUG: task '%s' si blocca deliberatamente "
+                            "(test watchdog, t=%.1fs)\n", t->name, elapsed_s);
             gl_telemetry_set_state(t->telemetry_slot, GL_TASK_STATE_STOPPED);
             struct timespec nap = { .tv_sec = 0, .tv_nsec = 100000000L };
             while (!gl_rt_should_stop())
@@ -245,10 +280,17 @@ void gl_rt_task_sleep_until_next_period(gl_rt_task_t *t)
     clock_gettime(CLOCK_MONOTONIC, &wake);
     gl_telemetry_set_state(t->telemetry_slot, GL_TASK_STATE_RUNNING);
 
-    /* Release and start of the NEXT job — the one the caller is about to run.
-     * They get logged on the next pass through this function. */
+    if (gl_rt_should_stop()) return;
+    t->job_open = true;
+
+    /* release/start del PROSSIMO job (quello che il chiamante sta per
+     * eseguire): loggati al giro successivo di questa stessa funzione. */
     t->job_release = t->next_release;
     t->job_start   = wake;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t->job_cpu_start);
+    t->job_simstep_roundtrip_ns = 0;
+    t->job_snapshot_age_ns = UINT64_MAX;
+    t->job_sample_age_ns = UINT64_MAX;
 
     gl_ts_add_ns(&t->next_release, t->period_ns);
 }

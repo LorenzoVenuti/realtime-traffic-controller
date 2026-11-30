@@ -1,136 +1,60 @@
 # Real-Time Traffic Light Controller
 
-A hard real-time traffic light controller written in C11, driving a multi-intersection
-SUMO simulation over TraCI. Four periodic POSIX threads under `SCHED_FIFO`, Rate Monotonic
-priorities, and a measured response to an approaching emergency vehicle.
+A C11/POSIX controller for a four-intersection SUMO simulation. It adjusts ordinary traffic from detector data and gives priority to up to **two emergency vehicles on the same west-to-east route**, including ambulances and police vehicles.
 
-The point of this project is not the traffic light. It is showing that the timing behaviour
-of a concurrent system can be **designed, measured and defended** — including the parts
-where the numbers do not say what you hoped.
+Ordinary traffic optimization uses best-effort service. Emergency decisions and actuation use explicit monitored deadlines and readback-confirmed transitions. **A native hard-real-time or physical road-safety guarantee has not been established.**
 
-> Complete: controller, scenario, tooling, and the measurement data every published
-> number comes from.
+## What version 0.2 adds
 
-## The problem
+- Ambulance/police pairs and two-ambulance pairs with scheduled departure offsets of 5 or 10 seconds.
+- Shared per-intersection ownership: the first vehicle leaving a junction does not restore normal service while another known priority vehicle still needs it.
+- Identity-based tracking, including reordered sensor lists and internal junction edges.
+- At most one critical transition per intersection, four reserved critical slots and four separate all-red slots. No unbounded queue or one-thread-per-vehicle expansion.
+- A 600-second scenario with 120 ordinary vehicles and four priority vehicles in two nonoverlapping pairs.
+- Independent trajectory checks for both vehicles crossing each junction before restoration.
 
-A traffic controller reacting to an emergency vehicle has a deadline: green in the right
-direction *before* the vehicle arrives, or the reaction is worthless. That makes it a real
-real-time problem — one where being correct late is the same as being wrong.
+Police uses SUMO `vClass="emergency"` and `guiShape="police"`, as described in the [official SUMO documentation](https://sumo.dlr.de/docs/Simulation/Emergency.html). Only the configured same-direction route is supported; a third simultaneous priority vehicle causes an explicit fault. The controller reacts to observed approaches, not a dispatch-center message. Cameras and arbitrary emergency routing are not implemented.
 
-Simulating it against SUMO adds a constraint that shapes the whole design: **TraCI is a
-single-client, strictly sequential protocol**. Every task that talks to the simulator
-serialises against every other one.
+## Build and run
 
-## Design in one page
-
-The first version had three tasks doing TraCI I/O inside a global mutex with no priority
-inheritance. It worked, and it was wrong: unbounded priority inversion, and a blocking term
-that could not be computed — which means no honest schedulability analysis.
-
-The rebuild introduced a **gateway task** as the single owner of the socket, a software
-analogue of the Priority Ceiling Protocol:
-
-```
-   emergency_handler ─┐
-   phase_planner ─────┼──▶ [ command queue ]──▶ traci_gateway ──▶ SUMO
-   watchdog ──────────┘         (priority)          │
-                                                    ▼
-                                            [ world snapshot ]
-                                            (PTHREAD_PRIO_INHERIT)
-```
-
-No other task performs I/O. The gateway publishes a snapshot of the world and drains a
-priority command queue; every remaining critical section is a `memcpy`, so the worst-case
-execution time is trivial to bound and simple to measure.
-
-| Task | Period | Priority | Role |
-|------|--------|----------|------|
-| `traci_gateway` | 50 ms | 90 | Sole owner of the TraCI socket |
-| `watchdog` | 200 ms | 85 | Heartbeats, all-red failsafe latch |
-| `emergency_handler` | 50 ms | 80 | Detects the emergency vehicle, requests green |
-| `phase_planner` | 500 ms | 50 | Ordinary phase planning |
-
-All threads are pinned to a single core, which is what makes uniprocessor response-time
-analysis applicable in the first place.
-
-## What the measurements said
-
-Two runs on Linux with `SCHED_FIFO` confirmed active: one at moderate load, one sustained
-over a simulated hour.
-
-The honest result is that the system is **not formally schedulable in the classical hard
-real-time sense** once the true cost of a TraCI roundtrip on that platform is measured —
-while remaining functionally correct and safe: zero failsafe activations, bounded queues,
-no missed emergency preemption.
-
-The measured roundtrip cost is also inflated by the test environment (a virtualised ARM64
-Linux guest sharing CPUs with the host); the same code on native hardware measured two
-orders of magnitude less. A number for a real embedded target would need real embedded
-hardware. Saying so is part of the analysis, not a footnote to it.
-
-## Layout
-
-```
-controller/          the controller itself: C11, POSIX threads, no dependencies
-common/              the shared memory contract between controller and dashboard
-tools/               the dashboard: a read-only observer, builds on its own
-scenarios/test1_4/   the SUMO test bench: network, demand, detectors, light programs
-scripts/             run it, measure it, and turn the logs into figures
-results/             the data every published number comes from
-docs/                architecture, analysis, comparison, and what went wrong
-```
-
-## Running it
-
-You need SUMO (1.18 or newer, with `sumo` and `netconvert` on `PATH`) and a C11
-compiler. Nothing else.
+Requirements: a C compiler, POSIX pthreads, SUMO and Python 3 for the standard-library tests. The controller itself is entirely C.
 
 ```bash
 make -C controller
-./scripts/run_demo.sh test1_4
+make -C tools
+make -C controller test
+python3 tests/run_convoy_checks.py --output /tmp/greenlight-convoys-new
 ```
 
-That starts the simulation and drives it. For a live view of which task holds the CPU,
-build `make -C tools` and run `./tools/build/dashboard` in a second terminal.
-
-To see the network move without building anything, the fixed-time baseline needs only
-SUMO:
+The output directory must be fresh. For the longer interactive scenario:
 
 ```bash
-cd scenarios/test1_4 && sumo-gui -n incrocio_test1.net.xml -r incrocio_test1.rou.xml -a tllogic_fixed30.add.xml --step-length 0.1
+CFG_OVERRIDE=incrocio_test1.convoy.sumocfg scripts/run_demo.sh test1_4 --sim-end 600
 ```
 
-That is the dumb traffic light the controller is measured against — see
-[the scenario README](scenarios/test1_4/README.md).
+Set `GUI=0` for a headless run. `--time-scale 0.03` accelerates functional demonstrations; use time scale 1 for nominal timing observations. Linux FIFO requires separately authorized privileges and verification of actual policy/affinity. macOS, accelerated runs and finite VM samples do not establish hard-real-time bounds.
 
-**Measurements are Linux only.** macOS builds and runs for development, through a shim,
-but has no real-time policy and no CPU affinity: timing numbers taken there mean
-nothing. `scripts/run_measurement.sh` refuses to run anywhere else for that reason.
-See [the setup guide](docs/setup-linux-vm.md).
+## Architecture and timing
 
-## Reproducing the measurements
+The gateway is the only TraCI socket owner. Other tasks copy a snapshot and submit commands through PI-mutex metadata operations. No shared mutex crosses socket I/O or a signal-clearance wait.
 
-The raw data is in [`results/`](results/README.md): 259,619 job records from the
-one-hour run, the emergency event log, and the three-way controller comparison. Published
-whole rather than sampled, because the interesting part of timing data is its tail.
+| Task | Period / deadline | Priority |
+| --- | --- | ---: |
+| Watchdog | 200 / 200 ms | 95 |
+| Emergency handler | 50 / 100 ms | 94 |
+| Gateway | 50 / 100 ms | 93 |
+| Planner | 500 / 500 ms | 90 |
 
-Recompute the comparison, or regenerate any figure, with the scripts in `scripts/` —
-`awk` and `gnuplot`, nothing to install.
+A deterministic CPU-only core arbitrates priority demands. Compatible current states can be retained; other emergency/restoration changes confirm at least 3 simulated seconds of yellow and 1 of all red. The gateway continues simulation progress while the state machine waits. Late readback, rejected admission and interrupted critical shutdown are explicit failures.
 
-## Documentation
+The current experimental contract is 100 ms for decision/admission from the triggering snapshot, 500 ms from admission to the first confirmed state, and 5 simulated seconds plus an origin-relative wall limit of `5 * time_scale + 1` seconds for complete transition confirmation. These do not promise green before physical arrival. TraCI transaction/cycle failure caps of 250/500 ms do not constitute successful-service bounds within the gateway job deadline.
 
-- [Architecture](docs/architecture.md) — task set, gateway pattern, shared resources
-- [Design decisions](docs/design-decisions.md) — what was chosen, and what was rejected and why
-- [Schedulability analysis](docs/analysis.md) — measurements, RTA, and why the system stays safe
-  when classical analysis says it should not
-- [Controller comparison](docs/comparison.md) — against fixed-time and SUMO's actuated control
-- [Five bugs worth writing down](docs/notable-bugs.md) — including one wrong diagnosis
-- [Running on Linux](docs/setup-linux-vm.md) — `SCHED_FIFO`, affinity, and how to not invalidate
-  your own measurements
-- [The measurement data](results/README.md) — what was recorded, and how to check it is sound
-- [The scenario](scenarios/test1_4/README.md) — network, demand, and two things that look
-  like mistakes and are not
+[Convoy validation](docs/CONVOY_VALIDATION.md) records current checks, actual versus scheduled departures, traffic-window limitations and the Linux observation. [Timing analysis](docs/analysis.md) explains the remaining proof obligations. The dashboard samples application states rather than kernel CPU ownership.
 
-## License
+## Evidence boundaries
 
-MIT — see [LICENSE](LICENSE).
+**Nominal Linux VM acceptance failed:** three handler misses and eight cancelled releases caused failsafe. The three accelerated convoy cases, eight original fault/normal cases and 37 focused tests pass. See [the recorded failure and timestamps](results/convoy_validation/README.md).
+
+37 focused tests cover protocol, bounded admission, release accounting, shared convoy ownership and clearance. New convoy scenarios complement the original normal/fault suite. Recorded job misses, skips and command failures remain visible. Successful finite runs do not supply WCET, blocking, jitter, memory-residency, instrumentation-tail or external-progress bounds.
+
+Previously published measurement datasets and comparative figures remain historical results of their original source. They are not relabelled as evidence for this version. Adding convoy priority changes ordinary traffic timing; no new matched traffic-performance comparison is claimed.

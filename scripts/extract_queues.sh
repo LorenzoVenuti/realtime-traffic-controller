@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# extract_queues.sh — queue length time series per intersection, taken from the
-# controller's text log (the "[planner t=...] queues = ..." lines).
+# extract_queues.sh — estrae la serie temporale delle code per incrocio dal
+# log testuale del controllore (le righe "[planner t=...] queues = ...").
 #
-# Usage: ./extract_queues.sh <run.log> <output.csv>
+# Uso: ./extract_queues.sh <run.log> <output.csv>
 #
-# The planner logs one such line per cycle:
+# Il controller logga una riga cosi' ad ogni ciclo del planner (planner.c):
 #   [planner t=  69.2s] queues = incrocio1=16 incrocio2=8 incrocio3=9 incrocio4=1 | emergency=...
 #
-# Output: sim_time_s,incrocio1,incrocio2,incrocio3,incrocio4
+# Output CSV: sim_time_s,incrocio1,incrocio2,incrocio3,incrocio4
 set -euo pipefail
 
-IN="${1:?usage: extract_queues.sh <run.log> <output.csv>}"
-OUT="${2:?usage: extract_queues.sh <run.log> <output.csv>}"
+IN="${1:?uso: extract_queues.sh <run.log> <output.csv>}"
+OUT="${2:?uso: extract_queues.sh <run.log> <output.csv>}"
 
 echo "sim_time_s,incrocio1,incrocio2,incrocio3,incrocio4" > "$OUT"
 awk '
@@ -30,4 +30,4 @@ awk '
     }
 ' "$IN" >> "$OUT"
 
-echo "[extract_queues] $(($(wc -l < "$OUT") - 1)) samples -> $OUT"
+echo "[extract_queues] $(($(wc -l < "$OUT") - 1)) campioni -> $OUT"

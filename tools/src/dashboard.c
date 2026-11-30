@@ -1,14 +1,15 @@
 /*
- * dashboard.c — live view of the controller's real-time tasks.
+ * dashboard.c — visualizzatore live dello stato dei task RT di
+ * greenlight_rt.
  *
- * A separate process, not linked against the controller: it maps the telemetry
- * shared memory read-only and redraws a text table every ~150 ms. Pure
- * observation — it never writes to the shared memory, takes no locks, and cannot
- * alter the behaviour of the system it is measuring. That is the whole point: an
- * instrument that perturbs the measurement is not an instrument.
+ * Processo separato e indipendente (non linkato al controllore): apre in
+ * sola lettura la shared memory di telemetria e ridisegna una tabella
+ * testuale ogni ~150 ms. E' osservabilita' pura — non scrive mai nella
+ * shm, non introduce nessun lock, non puo' alterare il comportamento del
+ * sistema misurato (ARCHITETTURA.md par. 11).
  *
- * Usage: ./dashboard
- * It attaches by itself once the controller is running, and waits if it is not.
+ * Uso: ./dashboard   (si aggancia da solo appena greenlight_rt e' avviato;
+ *                      se non lo e' ancora, aspetta e ritenta)
  */
 
 #include "telemetry_shm.h"
@@ -47,18 +48,18 @@ static const gl_telemetry_t *attach_shm(void)
 {
     int fd;
     while ((fd = shm_open(GL_TELEMETRY_SHM_NAME, O_RDONLY, 0)) < 0) {
-        printf("\r\x1b[2K[dashboard] waiting for the controller to start...");
+        printf("\r\x1b[2K[dashboard] in attesa che greenlight_rt sia avviato...");
         fflush(stdout);
         sleep_ms(WAIT_RETRY_MS);
         if (g_stop) exit(0);
     }
     void *p = mmap(NULL, sizeof(gl_telemetry_t), PROT_READ, MAP_SHARED, fd, 0);
-    close(fd);   /* the mapping outlives the descriptor (POSIX) */
+    close(fd);   /* il mapping resta valido dopo la chiusura del fd (POSIX) */
     if (p == MAP_FAILED) {
-        fprintf(stderr, "\n[dashboard] mmap failed.\n");
+        fprintf(stderr, "\n[dashboard] mmap fallita.\n");
         exit(1);
     }
-    printf("\r\x1b[2K[dashboard] attached to telemetry.\n");
+    printf("\r\x1b[2K[dashboard] agganciata alla telemetria.\n");
     return (const gl_telemetry_t *)p;
 }
 
@@ -77,12 +78,12 @@ static char state_char(gl_task_state_t s)
 static const char *state_color(gl_task_state_t s)
 {
     switch (s) {
-    case GL_TASK_STATE_RUNNING:    return "\x1b[32m";   /* green */
-    case GL_TASK_STATE_SLEEPING:   return "\x1b[90m";   /* grey */
-    case GL_TASK_STATE_GW_CMDQ:    return "\x1b[36m";   /* cyan */
+    case GL_TASK_STATE_RUNNING:    return "\x1b[32m";   /* verde */
+    case GL_TASK_STATE_SLEEPING:   return "\x1b[90m";   /* grigio */
+    case GL_TASK_STATE_GW_CMDQ:    return "\x1b[36m";   /* ciano */
     case GL_TASK_STATE_GW_SIMSTEP: return "\x1b[35m";   /* magenta */
-    case GL_TASK_STATE_STOPPED:    return "\x1b[31m";   /* red */
-    default:                       return "\x1b[37m";   /* white */
+    case GL_TASK_STATE_STOPPED:    return "\x1b[31m";   /* rosso */
+    default:                       return "\x1b[37m";   /* bianco */
     }
 }
 
@@ -91,8 +92,8 @@ static const char *state_name(gl_task_state_t s)
     switch (s) {
     case GL_TASK_STATE_RUNNING:    return "running";
     case GL_TASK_STATE_SLEEPING:   return "sleeping";
-    case GL_TASK_STATE_GW_CMDQ:    return "GW: command queue";
-    case GL_TASK_STATE_GW_SIMSTEP: return "GW: TraCI I/O";
+    case GL_TASK_STATE_GW_CMDQ:    return "GW: coda comandi";
+    case GL_TASK_STATE_GW_SIMSTEP: return "GW: I/O TraCI";
     case GL_TASK_STATE_STOPPED:    return "stopped";
     default:                       return "init";
     }
@@ -122,17 +123,17 @@ int main(void)
     memset(g_history, 0, sizeof g_history);
     memset(g_hist_len, 0, sizeof g_hist_len);
 
-    printf("\x1b[?25l");   /* hide the cursor */
+    printf("\x1b[?25l");   /* nasconde il cursore */
 
     while (!g_stop) {
         uint32_t n = atomic_load(&shm->n_tasks);
         if (n > GL_TELEMETRY_MAX_TASKS) n = GL_TELEMETRY_MAX_TASKS;
 
         printf("\x1b[2J\x1b[H");
-        printf("Real-time tasks — who holds the CPU right now (Ctrl+C to quit)\n\n");
+        printf("Green_Light — chi ha il controllo adesso (Ctrl+C per uscire)\n\n");
         printf("%-18s %5s %7s  %-20s %8s %8s %6s   %s\n",
-               "TASK", "PRIO", "T(ms)", "STATE", "FOR(ms)", "JOBS", "MISS",
-               "recent activations ->");
+               "TASK", "PRIO", "T(ms)", "STATO", "DA(ms)", "ATTIV.", "MISS",
+               "ultime attivazioni ->");
         printf("---------------------------------------------------------------------------------------------\n");
 
         uint64_t t_now = now_ns();
@@ -156,12 +157,12 @@ int main(void)
                    g_hist_len[i], g_history[i]);
         }
 
-        printf("\nTimeline: R=running  .=sleeping  C=gateway/command queue  "
-               "S=gateway/TraCI I-O  X=stopped\n");
+        printf("\nLegenda timeline: R=running  .=sleeping  C=gateway/coda comandi  "
+               "S=gateway/I-O TraCI  X=stopped\n");
         fflush(stdout);
         sleep_ms(REFRESH_MS);
     }
 
-    printf("\x1b[?25h\n[dashboard] exiting.\n");
+    printf("\x1b[?25h\n[dashboard] uscita.\n");
     return 0;
 }

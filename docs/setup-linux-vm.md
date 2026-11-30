@@ -1,5 +1,7 @@
 # Running on Linux with real `SCHED_FIFO`
 
+> Historical 0.1.0 material. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
+
 The controller runs on macOS, but it falls back to `SCHED_OTHER` there: no real-time policy,
 no CPU affinity, no meaningful timing measurements. **Every number in
 [analysis.md](analysis.md) comes from Linux**, and this is how that environment was built.

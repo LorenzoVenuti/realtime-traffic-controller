@@ -1,29 +1,25 @@
-/*
- * logbuf.h — in-RAM buffer of per-job records (release, start, end, miss),
- * flushed to CSV at the end of a run.
- *
- * Design: a static array, with each writer claiming an index through
- * atomic_fetch_add and writing only into the slot it won. No lock, no critical
- * section, O(1) and non-blocking on the real-time path.
- *
- * Nothing is written to disk while the run is in progress. Disk I/O inside a
- * periodic task would put an unbounded, unmodellable delay in the path being
- * measured — the instrument would be producing the numbers it reports.
+/* Fixed-memory job evidence, flushed after thread joins. Record completion is
+ * sampled after record preparation; the final commit/counter tail is excluded.
+ * Exhaustion makes the final evidence flush fail instead of reporting success.
  */
 
 #ifndef GREENLIGHT_LOGBUF_H
 #define GREENLIGHT_LOGBUF_H
 
 #include <stdint.h>
+#include <stddef.h>
 
-/* Append a completed job record. Silently dropped, with a single warning, once
- * the buffer is exhausted: it must never block or slow down the caller. */
-void gl_logbuf_push(const char *task_name, unsigned long job_seq,
+/* Reserve a record; return SIZE_MAX when full. */
+size_t gl_logbuf_push(const char *task_name, unsigned long job_seq,
                     uint64_t release_ns, uint64_t start_ns, uint64_t end_ns,
-                    int miss);
+                    int miss, uint64_t cpu_ns, uint64_t simstep_roundtrip_ns,
+                    uint64_t resynced_releases, uint64_t snapshot_age_ns);
 
-/* Write every accumulated record to a CSV, header included, creating the parent
- * directory if needed. Returns 0 on success. */
+/* Flush after joins. Creates the immediate parent; return nonzero on loss/I/O error. */
 int gl_logbuf_flush_csv(const char *path);
+
+/* Commit completion after preparing the record; SIZE_MAX denotes overflow. */
+void gl_logbuf_complete(size_t index, uint64_t end_ns, int miss, uint64_t cpu_ns,
+                        uint64_t resynced_releases, uint64_t sample_age_ns, uint64_t cancelled_releases);
 
 #endif /* GREENLIGHT_LOGBUF_H */

@@ -1,19 +1,14 @@
 /*
- * traci.h — minimal TraCI client (TCP) for the real-time controller.
+ * traci.h — Client TraCI minimale (TCP) per il controller real-time.
  *
- * TraCI is SUMO's binary protocol. Specification:
+ * TraCI e' il protocollo binario di SUMO. Spec:
  *   https://sumo.dlr.de/docs/TraCI/Protocol.html
  *
- * Message layout:
+ * Formato base di un messaggio:
  *   [int32 total_len][uint8 cmd_len][uint8 cmd_id][payload...]
- * all big-endian.
+ * tutto big-endian.
  *
- * Written by hand rather than bound to SUMO's Python client, because the whole
- * point of the project is a C process with predictable timing: crossing into a
- * Python runtime on the real-time path would put a garbage collector inside the
- * response time being measured.
- *
- * Commands implemented — only what the controller needs:
+ * Comandi implementati (sufficienti alla demo Test_1):
  *
  *   simulation:
  *     SIMSTEP                          0x02
@@ -42,11 +37,11 @@
  *     GET_VEHICLETYPE_VARIABLE         0xa5
  *       VAR_VCLASS            (0x49)   -> string
  *
- *   subscription (values attached to the SIMSTEP response, see below):
- *     SUBSCRIBE_LANEAREA_VARIABLE      0xd1  -> notification 0xe1
- *     SUBSCRIBE_TL_VARIABLE            0xd2  -> notification 0xe2
+ *   subscription (dati agganciati alla risposta di SIMSTEP, vedi sotto):
+ *     SUBSCRIBE_LANEAREA_VARIABLE      0xdd  -> notifica 0xed
+ *     SUBSCRIBE_TL_VARIABLE            0xd2  -> notifica 0xe2
  *
- * Every function returns 0 on success and -1 on error.
+ * Tutte le funzioni ritornano 0 in caso di successo, -1 in caso di errore.
  */
 
 #ifndef GREENLIGHT_TRACI_H
@@ -56,115 +51,108 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Opaque handle onto the TraCI socket. */
+/* Manico opaco verso il socket TraCI. */
 typedef struct gl_traci gl_traci_t;
 
-/* Limits of the list APIs: maximum elements and maximum id length. */
+/* Limiti delle API "lista" (numero massimo elementi e lunghezza max id). */
 #define TRACI_MAX_IDS         128
 #define TRACI_MAX_ID_LEN       64
 
 /* ============================================================
- *   Connection, shutdown, stepping
+ *   Connessione / shutdown / step
  * ============================================================ */
 
-/* Open the TCP connection to the SUMO server. */
+/* Apre la connessione TCP al server SUMO. */
 gl_traci_t *traci_connect(const char *host, int port);
 
-/* As traci_connect, but retries every 200 ms for up to timeout_s seconds. This
- * removes the race between SUMO starting up and the controller starting up,
- * without a fixed sleep that would be either too short on a loaded machine or
- * wasted time on an idle one. */
+/* Come traci_connect, ma ritenta ogni 200 ms fino a timeout_s secondi:
+ * elimina la race fra l'avvio di SUMO e quello del controller. */
 gl_traci_t *traci_connect_retry(const char *host, int port, double timeout_s);
 
-/* Close the connection, sending CLOSE (0x7f) first. */
+/* Chiude la connessione (manda anche CLOSE 0x7f). */
 void traci_close(gl_traci_t *t);
 
-/* Advance the simulation to the target time, in seconds. SUMO runs however many
- * internal steps that takes. */
-int traci_simulation_step(gl_traci_t *t, double target_time_s);
+/* Absolute per-transaction failure budget; a failure closes the transport. */
+int traci_set_timeout_ms(gl_traci_t *t, unsigned timeout_ms);
+bool traci_connected(const gl_traci_t *t);
+/* Optional aggregate cap shared by all transactions of one gateway cycle. */
+void traci_set_cycle_deadline(gl_traci_t *t, uint64_t deadline_ns);
+int traci_get_tl_program(gl_traci_t *t, const char *id, char *out, size_t size);
 
 /* ============================================================
  *   Traffic light
  * ============================================================ */
 
-/* Read the light's state string, e.g. "GGggrrrrGGGg". */
+/* Legge lo stato RYG del traffic light (es. "GGggrrrrGGGg"). */
 int traci_get_tl_state(gl_traci_t *t, const char *tl_id,
                        char *buf, size_t buf_size);
 
-/* Set the state string directly, overriding the current program. */
+/* Imposta lo stato RYG del traffic light (override del programma corrente). */
 int traci_set_tl_state(gl_traci_t *t, const char *tl_id, const char *state);
 
-/* Switch the active program. The programID must exist in the network — see
- * scenarios/test1_4/tllogic_static.add.xml. */
+/* Cambia il programma attivo del traffic light (var 0x23).
+ * Il programID deve esistere nella rete (vedi tllogic_static.add.xml). */
 int traci_set_tl_program(gl_traci_t *t, const char *tl_id, const char *program_id);
 
-/* Read the current phase index of the active program. */
-int traci_get_tl_phase(gl_traci_t *t, const char *tl_id, int *out);
-
-/* Force the phase index of the active program. SUMO then keeps advancing the
- * following phases according to that program. */
+/* Forza l'indice di fase del programma attivo (var 0x22).
+ * SUMO continuera' poi a far avanzare le fasi successive secondo il
+ * programma corrente. */
 int traci_set_tl_phase(gl_traci_t *t, const char *tl_id, int phase_idx);
 
 /* ============================================================
  *   Lane area detector (E2)
  * ============================================================ */
 
-/* Estimated number of queued vehicles on a lane area detector. */
-int traci_get_jam_vehicles(gl_traci_t *t, const char *det_id, int *out);
-
-/* Real length (m) of a lane. Needed because the drivable length of a lane is
- * shorter than the node-to-node distance: netconvert shortens it to make room
- * for the intersection geometry. Use this, not the distance between nodes, for
- * any remaining-distance calculation. */
+/* Lunghezza reale (m) di una corsia. Serve perche' la lunghezza
+ * "drivabile" di una lane e' piu' corta della distanza nodo-nodo:
+ * netconvert la accorcia per far spazio alla geometria dell'incrocio.
+ * Usare questo valore (non la distanza tra i nodi) per l'ETA. */
 int traci_get_lane_length(gl_traci_t *t, const char *lane_id, double *out);
 
 /* ============================================================
  *   Vehicle / VehicleType
  * ============================================================ */
 
-/* Ids of every active vehicle. 'ids' must be an array of
- * TRACI_MAX_IDS x TRACI_MAX_ID_LEN. '*count' receives how many were copied. */
+/* Restituisce la lista degli ID di tutti i veicoli attivi.
+ * 'ids' deve essere un array di TRACI_MAX_IDS x TRACI_MAX_ID_LEN.
+ * In '*count' viene scritto il numero effettivo di ID copiati. */
 int traci_get_vehicle_ids(gl_traci_t *t,
                           char ids[][TRACI_MAX_ID_LEN], int *count);
 
-/* The vehicle's type id, e.g. "emergency". */
+/* Restituisce il vType del veicolo (es. "emergency"). */
 int traci_get_vehicle_type(gl_traci_t *t, const char *veh_id,
                            char *buf, size_t buf_size);
 
-/* The vehicle's current edge, e.g. "incrocio1_to_incrocio2". */
+/* Restituisce l'edge corrente del veicolo (es. "incrocio1_to_incrocio2"). */
 int traci_get_vehicle_road(gl_traci_t *t, const char *veh_id,
                            char *buf, size_t buf_size);
 
-/* The vehicle's current lane, e.g. "incrocio1_to_incrocio2_0". */
+/* Restituisce la lane corrente del veicolo (es. "incrocio1_to_incrocio2_0"). */
 int traci_get_vehicle_lane(gl_traci_t *t, const char *veh_id,
                            char *buf, size_t buf_size);
 
-/* Instantaneous speed (m/s). */
+/* Velocita' istantanea del veicolo (m/s). */
 int traci_get_vehicle_speed(gl_traci_t *t, const char *veh_id, double *out);
 
-/* Position along the current lane, in metres from its start. Used to compute
- * the estimated arrival at the next intersection. */
+/* Posizione lungo la corsia corrente (m dall'inizio della corsia). Serve
+ * per calcolare l'ETA all'incrocio successivo (emergency v2, M3). */
 int traci_get_vehicle_lanepos(gl_traci_t *t, const char *veh_id, double *out);
 
-/* The vClass of a vehicle type, e.g. "emergency" or "passenger". */
+/* vClass associato a un vType (es. "emergency", "passenger", ...). */
 int traci_get_vtype_class(gl_traci_t *t, const char *vtype_id,
                           char *buf, size_t buf_size);
 
 /* ============================================================
- *   Subscriptions (values attached to the SIMSTEP response)
+ *   Subscription (dati agganciati alla risposta di SIMSTEP)
  *
- *   Reading each detector and light with its own GET means one TCP roundtrip
- *   per variable — about thirty per sensing cycle in this scenario. With
- *   subscriptions, SUMO attaches the current value of every subscribed
- *   variable to the SIMSTEP response itself: one roundtrip for the entire
- *   sensing cycle.
- *
- *   Since TraCI is strictly sequential and single-client, those roundtrips are
- *   not parallelisable and land directly in the gateway's response time. This
- *   is the single largest saving in the system. See docs/architecture.md.
- *
- *   Subscribe once during init; every later traci_simulation_step_ex() returns
- *   all of them together.
+ *   Motivazione: con una GET per ogni detector/TL il gateway farebbe un
+ *   round-trip TCP per ogni variabile letta (~30 per Test_1, uno per
+ *   ogni sensing). Con le subscription, SUMO allega il valore corrente
+ *   di ogni variabile sottoscritta direttamente alla risposta del
+ *   comando SIMSTEP: un solo round-trip per l'intero sensing di uno
+ *   step (ARCHITETTURA.md par. 4). Si sottoscrive una volta sola in
+ *   init; ogni traci_simulation_step_ex() successiva le restituisce
+ *   tutte insieme.
  * ============================================================ */
 
 #define TRACI_DOMAIN_TL         1
@@ -178,16 +166,16 @@ typedef struct {
     int  value;
 } traci_sub_int_t;
 
-/* Subscribe to an integer variable for the rest of the simulation. Call once
- * per object, during init. */
+/* Sottoscrive una variabile intera per (praticamente) tutta la durata
+ * della simulazione. Va chiamata una sola volta per oggetto, in init. */
 int traci_subscribe_tl_phase(gl_traci_t *t, const char *tl_id);
 int traci_subscribe_lanearea_jam(gl_traci_t *t, const char *det_id);
 
-/* As traci_simulation_step, but collects into 'out' (capacity max_out,
- * *out_count actually written) the values of every active subscription
- * delivered with this response. Subscriptions that came back with an error
- * status are dropped: the caller sees them missing from 'out' and treats that
- * data as not refreshed, which is the safe reading. */
+/* Advances the simulation and collects subscription results in 'out' (max_out,
+ * *out_count effettivi) i valori di tutte le subscription attive
+ * consegnati con questa risposta. Le subscription in errore (status
+ * SUMO != OK) vengono scartate silenziosamente: il chiamante le vedra'
+ * mancanti in 'out' e potra' trattarle come dato non aggiornato. */
 int traci_simulation_step_ex(gl_traci_t *t, double target_time_s,
                              traci_sub_int_t *out, int max_out, int *out_count);
 

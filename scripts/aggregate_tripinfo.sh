@@ -1,27 +1,21 @@
 #!/usr/bin/env bash
-# aggregate_tripinfo.sh — average traffic metrics from one or more SUMO
-# tripinfo files.
+# aggregate_tripinfo.sh — stampa una tabella di metriche medie da uno o
+# piu' file tripinfo di SUMO.
 #
-# Usage: ./aggregate_tripinfo.sh "label:path.xml" ["label:path.xml"] ...
+# Uso: ./aggregate_tripinfo.sh "etichetta:percorso.xml" ["etichetta:...] ...
 #
-# For each file, over the vehicles that arrived: how many, mean waiting time,
-# mean time loss (delay against a free-flow trip), mean duration.
-#
-# Averages are over ARRIVED vehicles only, which is why the count is printed
-# next to them: a controller that lets fewer vehicles through can post better
-# averages while being worse, and the two numbers have to be read together.
-#
-# Plain awk, no dependencies.
+# Per ogni file calcola, sui veicoli arrivati: numero, tempo di attesa
+# medio, timeLoss medio, durata media. Solo awk, nessuna dipendenza.
 set -euo pipefail
 
-printf "%-10s %8s %12s %12s %12s\n" "mode" "arrived" "waiting(s)" "timeLoss(s)" "duration(s)"
+printf "%-10s %8s %12s %12s %12s\n" "modo" "arrivati" "attesa(s)" "timeLoss(s)" "durata(s)"
 printf "%-10s %8s %12s %12s %12s\n" "----------" "--------" "------------" "------------" "------------"
 
 for arg in "$@"; do
     label="${arg%%:*}"
     file="${arg#*:}"
     if [[ ! -f "$file" ]]; then
-        printf "%-10s %8s %12s %12s %12s\n" "$label" "n/a" "-" "-" "-"
+        printf "%-10s %8s %12s %12s %12s\n" "$label" "n/d" "-" "-" "-"
         continue
     fi
     awk -v label="$label" '

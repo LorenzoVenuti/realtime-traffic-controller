@@ -1,13 +1,11 @@
-# Makefile — support tools (real-time dashboard).
+# Makefile — strumenti di supporto (dashboard RT).
 #
-# Built independently of the controller: nothing here links against
-# controller/src. The only thing the two share is the shared memory layout in
-# ../common/telemetry_shm.h, which is also the only thing they are allowed to
-# share — the dashboard must never be able to affect the controller's timing.
+# Programmi indipendenti dal controllore (non linkati a controller/src):
+# condividono solo il layout della shared memory (../common/telemetry_shm.h).
 #
-# Targets:
-#   make          -> ./build/dashboard
-#   make clean    -> remove build/
+# Target:
+#   make          -> build di ./build/dashboard
+#   make clean    -> rimuove build/
 
 CC      ?= cc
 CSTD     = -std=c11

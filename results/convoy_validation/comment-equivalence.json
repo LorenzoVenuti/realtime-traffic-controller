@@ -1,0 +1,20 @@
+{
+  "unchanged_preprocessed_units": {
+    "cmdq.c": "723664590a5cc773475745a48c07b332e7602d40043602e05d7e3224f974c2a9",
+    "emergency.c": "923555014b60b1b0d3458daf80eb53404fe41ca45c8c28df9fd9abc5328c229a",
+    "emergency_core.c": "238414a40e247813159c1b853c319f9decda50e3bab57a4b33148a08415b3282",
+    "eventlog.c": "b3644ae0b67a2f7ae4efeaca21e0bf19db7bb2276ce69a6892daec0fd42a9e51",
+    "gateway.c": "0813e406a3aea2f49d56e0a6280b322d4312349870d2a79953fae06f8e64f87f",
+    "logbuf.c": "b5dec095600d9d4594c973ab96039b44e52900a6cde716101b0098191f481e27",
+    "main.c": "ab680d6bfff07d0a550290ad0d6ed5ddd1b347f8ac0905feb0594afaff0bd190",
+    "measurement.c": "2462e00d033f23b8a49097e85baf999125e67e56fd1a443f3a37cfe7e2c8d0e9",
+    "planner.c": "6a682440d6f199eb5aab026f08c11f74cd6311bcac78884b0dc428367fec88c7",
+    "rt_task.c": "68a8c1812134d83d4fe6877df4cd238f6f62258bb67411c6fd1da9fb315ef546",
+    "signal_transition.c": "6a8daffd3703a708c2ad60ad018d43d8b2a8e51e3bdf6cdb8ec17f98ddd74ee9",
+    "snapshot.c": "96c631ac2d8f71cc2d603b09f89bd2e389870ff4f2be71296ab9bfe847190401",
+    "telemetry.c": "078c6e77f3b9ef311f7ee5e777b8d6632dc3a0268b466c680d6553b91a6118ea",
+    "tl_config.c": "73dc0309c2490a4125878368c92e9e654956e61871c0828b64e138ed53dc0a6b",
+    "traci.c": "cc911544205af9aefa5276fb48a7a4bad0aea57f4593979760c61e52faf21bc9",
+    "watchdog.c": "9b1ab6df641d8bf7f0a3d1c26d02b295402e15cf70a6ad61d46f8c06d94760c4"
+  }
+}

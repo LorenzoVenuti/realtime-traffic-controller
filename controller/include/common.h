@@ -1,5 +1,5 @@
 /*
- * common.h — types and constants shared across the controller.
+ * common.h — Tipi e costanti condivise tra i moduli di greenlight_rt.
  */
 
 #ifndef GREENLIGHT_COMMON_H
@@ -11,13 +11,25 @@
 
 #define GL_TRACI_HOST            "127.0.0.1"
 #define GL_TRACI_PORT            8813
-#define GL_SIM_STEP_LENGTH_S     0.1     /* must match the .sumocfg */
+/* Failure-detection and data-freshness budgets; not hard timing proofs. */
+#define GL_TRACI_REQUEST_TIMEOUT_NS (250ULL * 1000ULL * 1000ULL)
+#define GL_GATEWAY_IO_BUDGET_NS     (500ULL * 1000ULL * 1000ULL)
+#define GL_SNAPSHOT_MAX_AGE_NS      (500ULL * 1000ULL * 1000ULL)
+/* Scenario requirements; successful-service/platform bounds remain conditional. */
+#define GL_EMERGENCY_DECISION_NS    (100ULL * 1000ULL * 1000ULL)
+#define GL_EMERGENCY_START_NS       (500ULL * 1000ULL * 1000ULL)
+#define GL_EMERGENCY_YELLOW_S       3.0
+#define GL_EMERGENCY_CLEARANCE_S    1.0
+#define GL_EMERGENCY_COMPLETE_S     5.0
+
+#define GL_SIM_STEP_LENGTH_S     0.1     /* deve coincidere con .sumocfg */
 
 #define GL_NUM_INTERSECTIONS     4
-#define GL_MAX_EMERG             4       /* emergency vehicles tracked at once */
+#define GL_MAX_EMERG             4       /* Bounded discovery capacity, including explicit scope faults. */
+#define GL_MAX_ACTIVE_EMERGENCIES 2
 
-/* Logical directions of an intersection. Not every intersection has all four
- * (incrocio1 has no northern approach). */
+/* Direzioni "logiche" di un incrocio. Non tutti gli incroci hanno tutte
+ * e 4 le direzioni (es. incrocio1 non ha N). */
 typedef enum {
     GL_DIR_W = 0,
     GL_DIR_E,
@@ -26,116 +38,102 @@ typedef enum {
     GL_DIR_COUNT
 } gl_direction_t;
 
-/* Planner policy (simulated seconds) */
+/* Policy del planner (secondi simulati) */
 #define GL_MIN_GREEN_S           10.0
 #define GL_MAX_GREEN_S           45.0
-/* Queue difference (vehicles) above which the imbalance between the two green
- * phases counts as significant. */
+/* differenziale di coda (veicoli) sopra cui lo squilibrio fra le due fasi
+ * green e' considerato significativo */
 #define GL_QUEUE_BIAS            2
 
-/* Nominal task periods (nanoseconds, before --time-scale is applied) */
+/* Periodi nominali dei task RT (nanosecondi, prima della time-scale) */
 #define GL_PERIOD_GATEWAY_NS     (  50L * 1000L * 1000L)   /*  50 ms */
 #define GL_PERIOD_EMERGENCY_NS   (  50L * 1000L * 1000L)   /*  50 ms */
 #define GL_PERIOD_WATCHDOG_NS    ( 200L * 1000L * 1000L)   /* 200 ms */
 #define GL_PERIOD_PLANNER_NS     ( 500L * 1000L * 1000L)   /* 500 ms */
 
-/* The gateway's real deadline. It activates every GL_PERIOD_GATEWAY_NS (50 ms)
- * to drain the command queue — light work, sub-millisecond — but performs the
- * actual simulation step towards SUMO only every second activation. The timing
- * constraint that matters is that the simulation step keeps up with
- * GL_SIM_STEP_LENGTH_S, not with the activation period.
- *
- * Getting this wrong is not cosmetic: with D = T = 50 ms, half the jobs (the
- * heavy ones) are counted as deadline misses by construction, and the resulting
- * report describes an artefact of the model rather than the system. Found on
- * Linux; on macOS the roundtrip stayed under 50 ms and the mismatch between
- * model and behaviour never surfaced. See docs/notable-bugs.md. */
+/* Project-chosen accounting deadline; the simulation step is 100 ms.
+ * A response beyond 50 ms is not automatically a modelling error. Neither this
+ * deadline nor the failure budgets establish a physical safety requirement. */
 #define GL_DEADLINE_GATEWAY_NS   ( 100L * 1000L * 1000L)   /* 100 ms, = GL_SIM_STEP_LENGTH_S */
 
-/* SCHED_FIFO priorities (1 = low, 99 = high).
- * The gateway runs at the ceiling priority: it performs I/O on everyone's
- * behalf (resource server pattern, docs/architecture.md). The watchdog sits
- * just below — it must be able to force the failsafe before a stuck task can
- * do more damage, but must not preempt the gateway itself, which would delay
- * I/O for every task. */
-#define GL_PRIO_GATEWAY          90
-#define GL_PRIO_WATCHDOG         85
-#define GL_PRIO_EMERGENCY        80
-#define GL_PRIO_PLANNER          50
+/* The handler polls every 50 ms, while its configured job deadline is
+ * 100 ms. This changes deadline accounting, not the polling cadence or
+ * the approach-zone-to-green requirement. */
+#define GL_DEADLINE_EMERGENCY_NS ( 100L * 1000L * 1000L)
 
-/* Preemption of the target intersection starts when the emergency vehicle
- * enters the "approach zone", defined as the larger of:
- *   - the distance covered in GL_EMERG_ETA_THRESHOLD_S seconds at the current
- *     speed (time criterion, dominant while the vehicle is moving);
- *   - GL_EMERG_MIN_DIST_M metres (distance criterion, dominant when the vehicle
- *     is stopped or crawling near the stop line, e.g. stuck in a queue).
- *
- * Either criterion alone fails in a way the other covers: a stopped vehicle has
- * infinite ETA yet still needs serving if it is close, and a vehicle that just
- * entered at near-zero speed is far away and must not trigger a preemption.
- *
- * The remaining distance uses the real lane length read from the simulator, not
- * the node-to-node distance. */
+/* Watchdog/emergency precede the I/O gateway; planner runs below it.
+ * A CPU timing proof still needs execution, blocking and release-jitter bounds. */
+#define GL_PRIO_WATCHDOG         95
+#define GL_PRIO_EMERGENCY        94
+#define GL_PRIO_PLANNER          90
+#define GL_PRIO_GATEWAY          93
+
+/* Emergenza v2 (M3): la preemption dell'incrocio target scatta quando il
+ * veicolo entra nella "approach zone", definita come la maggiore fra:
+ *   - distanza percorsa in GL_EMERG_ETA_THRESHOLD_S secondi alla velocita'
+ *     attuale (criterio temporale, dominante quando il veicolo viaggia);
+ *   - GL_EMERG_MIN_DIST_M metri (criterio di distanza, dominante quando il
+ *     veicolo e' fermo/lento vicino allo stop, es. in coda).
+ * Il doppio criterio evita sia il mancato preempt (un veicolo fermo ha
+ * ETA infinito ma va servito se e' vicino) sia il preempt spurio (un
+ * veicolo appena entrato con velocita' ~0 e' lontano: niente preempt).
+ * La distanza residua usa la lunghezza REALE della corsia letta da SUMO
+ * (snapshot.lane_len), non la distanza nodo-nodo. */
 #define GL_EMERG_ETA_THRESHOLD_S  3.0
 #define GL_EMERG_MIN_DIST_M       25.0
 
-/* Safety ceiling (simulated seconds) on how long a single intersection may stay
- * preempted. A normal crossing holds it for a few seconds; past this ceiling the
- * vehicle is stuck, and a fixed preemption is starving every other approach —
- * which risks a permanent jam, with the emergency vehicle trapped inside it.
- *
- * Past the ceiling the intersection is RELEASED back to normal control, which
- * serves all approaches and drains the vehicles blocking it, and it is not
- * preempted again until the vehicle leaves its current edge. 30 s is far beyond
- * a typical crossing (under 10 s), so this never interferes with the normal
- * case — it only fires in deadlock. */
+/* Maximum confirmed reservation duration, in simulation seconds. Exceeding
+ * this bound while a known priority vehicle still needs the junction latches
+ * failure. Never restore normal traffic underneath a waiting convoy follower. */
 #define GL_EMERG_MAX_PREEMPT_S    30.0
 
-/* A task counts as stalled if its heartbeat stops advancing for this many of
- * its own periods... */
+/* Watchdog (M3): un task e' considerato bloccato se il suo heartbeat non
+ * avanza per questo multiplo del proprio periodo... */
 #define GL_WATCHDOG_STALL_PERIODS  3
-/* ...but the resulting threshold may never fall below this absolute minimum.
- * With --time-scale below 1 every period shrinks proportionally (at 0.1 the
- * gateway goes from 50 ms to 5 ms), so "three periods" becomes a few
- * milliseconds — below the operating system's own scheduling noise, and the
- * watchdog starts reporting healthy tasks as stuck.
+/* ...MA la soglia risultante non puo' scendere sotto questo minimo
+ * assoluto (ns). BUG TROVATO E CORRETTO IN M5 (docs/CODE_REVIEW.md):
+ * con --time-scale < 1 tutti i periodi si riducono proporzionalmente
+ * (es. a 0.1 il gateway passa da 50ms a 5ms), quindi la soglia
+ * "3 periodi" scende a pochi millisecondi — sotto il rumore di
+ * scheduling reale del sistema operativo.
  *
- * Raised from 150 ms to 1 s after measuring on Linux: even with real SCHED_FIFO
- * and a startup grace period, a gateway job on a virtualised guest was observed
- * exceeding 150 ms mid-run, during an emergency braking event in the simulator.
- * The gateway's response time depends partly on how long SUMO takes to answer,
- * which varies with the physics being computed in that step — not only on our
- * own scheduling. 150 ms was calibrated on the faster behaviour of native
- * macOS. One second gives realistic margin without giving up detection: a
- * genuinely stuck task stays stuck forever, so it exceeds any finite
- * threshold. */
+ * Valore alzato da 150ms a 1s dopo la verifica su Linux (S2.16,
+ * ROADMAP_DEV.md): anche con SCHED_FIFO reale attivo e un periodo di
+ * grazia di avvio (GL_WATCHDOG_GRACE_NS), su una VM virtualizzata e'
+ * stato osservato un job del gateway superare 150ms a run gia' avviata,
+ * in concomitanza con un evento di frenata di emergenza in SUMO — il
+ * tempo di risposta del gateway dipende anche da quanto SUMO impiega a
+ * rispondere al SIMSTEP, che varia con la complessita' del calcolo
+ * fisico in corso in quel passo, non solo dal nostro scheduling. 150ms
+ * era tarato sull'osservazione (piu' rapida) di macOS nativo; 1s da
+ * margine realistico contro questa variabilita' senza rinunciare a
+ * rilevare un blocco vero (che resta bloccato per sempre, quindi supera
+ * comunque qualunque soglia finita). */
 #define GL_WATCHDOG_MIN_THRESHOLD_NS  (1000L * 1000L * 1000L)   /* 1 s */
 
-/* Grace period (ns, real wall-clock) after a task registers, during which the
- * watchdog does not evaluate it for stalling at all.
- *
- * The gateway's first real step attaches thirty subscriptions for the first
- * time, and that can cost far more than the steady-state threshold on a slow or
- * virtualised host — observed above 150 ms on a VM against tens of microseconds
- * on native macOS. It is a one-off startup cost, not a symptom of a stuck task.
- * The absolute minimum above does not cover it, because that value is calibrated
- * for steady state. A startup grace period is standard practice in real
- * watchdogs for exactly this reason. See docs/notable-bugs.md. */
+/* Periodo di grazia (ns, wall-clock reale) dopo la registrazione di un
+ * task durante il quale il watchdog non lo valuta affatto per stallo.
+ * BUG TROVATO E CORRETTO SU LINUX (docs/CODE_REVIEW.md CORREZIONE 4):
+ * il primo step reale del gateway (che aggancia le 30 subscription per
+ * la prima volta) puo' costare sensibilmente di piu' della soglia fissa
+ * su un host lento o virtualizzato (osservato: >150ms su una VM UTM/
+ * Apple Virtualization, contro poche decine di microsecondi su macOS
+ * nativo) — un costo "una tantum" di avvio, non un sintomo di blocco.
+ * Il minimo assoluto sopra non basta a coprirlo perche' e' pensato per
+ * la fase di regime, non per il transitorio di avvio. La grazia e'
+ * un pattern standard nei watchdog reali proprio per questo motivo. */
 #define GL_WATCHDOG_GRACE_NS          (2000L * 1000L * 1000L) /* 2 s */
 
-/* The single core every real-time task is pinned to (Linux only, see rt_task.c).
- * This is what makes uniprocessor response-time analysis applicable to the thing
- * being measured, and what makes measurements repeatable between runs. */
+/* Linux worker affinity: one logical CPU/vCPU. This does not supply native
+ * isolation, interference/jitter bounds or a schedulability proof. */
 #define GL_RT_AFFINITY_CPU       0
 
-/* timespec arithmetic helper */
+/* Helper per aritmetica timespec */
 static inline void gl_ts_add_ns(struct timespec *t, long ns)
 {
-    t->tv_nsec += ns;
-    while (t->tv_nsec >= 1000000000L) {
-        t->tv_nsec -= 1000000000L;
-        t->tv_sec  += 1;
-    }
+    t->tv_sec += ns / 1000000000L;
+    t->tv_nsec += ns % 1000000000L;
+    if (t->tv_nsec >= 1000000000L) { t->tv_nsec -= 1000000000L; ++t->tv_sec; }
 }
 
 #endif /* GREENLIGHT_COMMON_H */

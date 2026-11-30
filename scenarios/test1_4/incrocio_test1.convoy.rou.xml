@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<routes>
+  <vType id="car" accel="0.8" decel="4.5" sigma="0.5" length="5" minGap="2.5" maxSpeed="13.89" />
+  <vType id="emergency" vClass="emergency" accel="1.5" decel="6.0" sigma="0.0" length="6" minGap="1.5" maxSpeed="22.22" guiShape="emergency" color="1,0,0" />
+  <vType id="police" vClass="emergency" accel="1.5" decel="6.0" sigma="0.0" length="5" minGap="1.5" maxSpeed="22.22" guiShape="police" color="0,0,1" />
+  <route id="route_west_east" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3" />
+  <route id="route_east_west" edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1" />
+  <route id="route_north_south" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_south_1" />
+  <route id="route_south_north" edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4" />
+  <route id="route_west_north" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4" />
+  <route id="route_east_north" edges="entry_east_3_to_incrocio3 incrocio3_to_incrocio2 incrocio2_to_incrocio4 incrocio4_to_entry_north_4" />
+  <route id="route_north_east" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3" />
+  <route id="route_north_west" edges="entry_north_4_to_incrocio4 incrocio4_to_incrocio2 incrocio2_to_incrocio1 incrocio1_to_entry_west_1" />
+  <route id="route_south_east" edges="entry_south_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3" />
+  <route id="route_south_west" edges="entry_south_1_to_incrocio1 incrocio1_to_entry_west_1" />
+  <route id="route_emergency" edges="entry_west_1_to_incrocio1 incrocio1_to_incrocio2 incrocio2_to_incrocio3 incrocio3_to_entry_east_3" />
+  <vehicle id="car_0" type="car" route="route_west_east" depart="0" />
+  <vehicle id="car_1" type="car" route="route_east_west" depart="3" />
+  <vehicle id="car_2" type="car" route="route_north_south" depart="6" />
+  <vehicle id="car_3" type="car" route="route_south_north" depart="9" />
+  <vehicle id="car_4" type="car" route="route_west_north" depart="12" />
+  <vehicle id="car_5" type="car" route="route_east_north" depart="15" />
+  <vehicle id="car_6" type="car" route="route_north_east" depart="18" />
+  <vehicle id="car_7" type="car" route="route_north_west" depart="21" />
+  <vehicle id="car_8" type="car" route="route_south_east" depart="24" />
+  <vehicle id="car_9" type="car" route="route_south_west" depart="27" />
+  <vehicle id="car_10" type="car" route="route_west_east" depart="30" />
+  <vehicle id="car_11" type="car" route="route_east_west" depart="33" />
+  <vehicle id="car_12" type="car" route="route_north_south" depart="36" />
+  <vehicle id="car_13" type="car" route="route_south_north" depart="39" />
+  <vehicle id="car_14" type="car" route="route_west_north" depart="42" />
+  <vehicle id="car_15" type="car" route="route_east_north" depart="45" />
+  <vehicle id="car_16" type="car" route="route_north_east" depart="48" />
+  <vehicle id="car_17" type="car" route="route_north_west" depart="51" />
+  <vehicle id="car_18" type="car" route="route_south_east" depart="54" />
+  <vehicle id="car_19" type="car" route="route_south_west" depart="57" />
+  <vehicle id="ambulance_0" type="emergency" route="route_emergency" depart="60" />
+  <vehicle id="car_20" type="car" route="route_west_east" depart="60" />
+  <vehicle id="car_21" type="car" route="route_east_west" depart="63" />
+  <vehicle id="police_0" type="police" route="route_emergency" depart="65" />
+  <vehicle id="car_22" type="car" route="route_north_south" depart="66" />
+  <vehicle id="car_23" type="car" route="route_south_north" depart="69" />
+  <vehicle id="car_24" type="car" route="route_west_north" depart="72" />
+  <vehicle id="car_25" type="car" route="route_east_north" depart="75" />
+  <vehicle id="car_26" type="car" route="route_north_east" depart="78" />
+  <vehicle id="car_27" type="car" route="route_north_west" depart="81" />
+  <vehicle id="car_28" type="car" route="route_south_east" depart="84" />
+  <vehicle id="car_29" type="car" route="route_south_west" depart="87" />
+  <vehicle id="car_30" type="car" route="route_west_east" depart="90" />
+  <vehicle id="car_31" type="car" route="route_east_west" depart="93" />
+  <vehicle id="car_32" type="car" route="route_north_south" depart="96" />
+  <vehicle id="car_33" type="car" route="route_south_north" depart="99" />
+  <vehicle id="car_34" type="car" route="route_west_north" depart="102" />
+  <vehicle id="car_35" type="car" route="route_east_north" depart="105" />
+  <vehicle id="car_36" type="car" route="route_north_east" depart="108" />
+  <vehicle id="car_37" type="car" route="route_north_west" depart="111" />
+  <vehicle id="car_38" type="car" route="route_south_east" depart="114" />
+  <vehicle id="car_39" type="car" route="route_south_west" depart="117" />
+  <vehicle id="car_40" type="car" route="route_west_east" depart="120" />
+  <vehicle id="car_41" type="car" route="route_east_west" depart="123" />
+  <vehicle id="car_42" type="car" route="route_north_south" depart="126" />
+  <vehicle id="car_43" type="car" route="route_south_north" depart="129" />
+  <vehicle id="car_44" type="car" route="route_west_north" depart="132" />
+  <vehicle id="car_45" type="car" route="route_east_north" depart="135" />
+  <vehicle id="car_46" type="car" route="route_north_east" depart="138" />
+  <vehicle id="car_47" type="car" route="route_north_west" depart="141" />
+  <vehicle id="car_48" type="car" route="route_south_east" depart="144" />
+  <vehicle id="car_49" type="car" route="route_south_west" depart="147" />
+  <vehicle id="car_50" type="car" route="route_west_east" depart="150" />
+  <vehicle id="car_51" type="car" route="route_east_west" depart="153" />
+  <vehicle id="car_52" type="car" route="route_north_south" depart="156" />
+  <vehicle id="car_53" type="car" route="route_south_north" depart="159" />
+  <vehicle id="car_54" type="car" route="route_west_north" depart="162" />
+  <vehicle id="car_55" type="car" route="route_east_north" depart="165" />
+  <vehicle id="car_56" type="car" route="route_north_east" depart="168" />
+  <vehicle id="car_57" type="car" route="route_north_west" depart="171" />
+  <vehicle id="car_58" type="car" route="route_south_east" depart="174" />
+  <vehicle id="car_59" type="car" route="route_south_west" depart="177" />
+  <vehicle id="car_60" type="car" route="route_west_east" depart="180" />
+  <vehicle id="car_61" type="car" route="route_east_west" depart="183" />
+  <vehicle id="car_62" type="car" route="route_north_south" depart="186" />
+  <vehicle id="car_63" type="car" route="route_south_north" depart="189" />
+  <vehicle id="car_64" type="car" route="route_west_north" depart="192" />
+  <vehicle id="car_65" type="car" route="route_east_north" depart="195" />
+  <vehicle id="car_66" type="car" route="route_north_east" depart="198" />
+  <vehicle id="car_67" type="car" route="route_north_west" depart="201" />
+  <vehicle id="car_68" type="car" route="route_south_east" depart="204" />
+  <vehicle id="car_69" type="car" route="route_south_west" depart="207" />
+  <vehicle id="car_70" type="car" route="route_west_east" depart="210" />
+  <vehicle id="car_71" type="car" route="route_east_west" depart="213" />
+  <vehicle id="car_72" type="car" route="route_north_south" depart="216" />
+  <vehicle id="car_73" type="car" route="route_south_north" depart="219" />
+  <vehicle id="car_74" type="car" route="route_west_north" depart="222" />
+  <vehicle id="car_75" type="car" route="route_east_north" depart="225" />
+  <vehicle id="car_76" type="car" route="route_north_east" depart="228" />
+  <vehicle id="car_77" type="car" route="route_north_west" depart="231" />
+  <vehicle id="car_78" type="car" route="route_south_east" depart="234" />
+  <vehicle id="car_79" type="car" route="route_south_west" depart="237" />
+  <vehicle id="ambulance_1" type="emergency" route="route_emergency" depart="240" />
+  <vehicle id="car_80" type="car" route="route_west_east" depart="240" />
+  <vehicle id="car_81" type="car" route="route_east_west" depart="243" />
+  <vehicle id="car_82" type="car" route="route_north_south" depart="246" />
+  <vehicle id="car_83" type="car" route="route_south_north" depart="249" />
+  <vehicle id="ambulance_2" type="emergency" route="route_emergency" depart="250" />
+  <vehicle id="car_84" type="car" route="route_west_north" depart="252" />
+  <vehicle id="car_85" type="car" route="route_east_north" depart="255" />
+  <vehicle id="car_86" type="car" route="route_north_east" depart="258" />
+  <vehicle id="car_87" type="car" route="route_north_west" depart="261" />
+  <vehicle id="car_88" type="car" route="route_south_east" depart="264" />
+  <vehicle id="car_89" type="car" route="route_south_west" depart="267" />
+  <vehicle id="car_90" type="car" route="route_west_east" depart="270" />
+  <vehicle id="car_91" type="car" route="route_east_west" depart="273" />
+  <vehicle id="car_92" type="car" route="route_north_south" depart="276" />
+  <vehicle id="car_93" type="car" route="route_south_north" depart="279" />
+  <vehicle id="car_94" type="car" route="route_west_north" depart="282" />
+  <vehicle id="car_95" type="car" route="route_east_north" depart="285" />
+  <vehicle id="car_96" type="car" route="route_north_east" depart="288" />
+  <vehicle id="car_97" type="car" route="route_north_west" depart="291" />
+  <vehicle id="car_98" type="car" route="route_south_east" depart="294" />
+  <vehicle id="car_99" type="car" route="route_south_west" depart="297" />
+  <vehicle id="car_100" type="car" route="route_west_east" depart="300" />
+  <vehicle id="car_101" type="car" route="route_east_west" depart="303" />
+  <vehicle id="car_102" type="car" route="route_north_south" depart="306" />
+  <vehicle id="car_103" type="car" route="route_south_north" depart="309" />
+  <vehicle id="car_104" type="car" route="route_west_north" depart="312" />
+  <vehicle id="car_105" type="car" route="route_east_north" depart="315" />
+  <vehicle id="car_106" type="car" route="route_north_east" depart="318" />
+  <vehicle id="car_107" type="car" route="route_north_west" depart="321" />
+  <vehicle id="car_108" type="car" route="route_south_east" depart="324" />
+  <vehicle id="car_109" type="car" route="route_south_west" depart="327" />
+  <vehicle id="car_110" type="car" route="route_west_east" depart="330" />
+  <vehicle id="car_111" type="car" route="route_east_west" depart="333" />
+  <vehicle id="car_112" type="car" route="route_north_south" depart="336" />
+  <vehicle id="car_113" type="car" route="route_south_north" depart="339" />
+  <vehicle id="car_114" type="car" route="route_west_north" depart="342" />
+  <vehicle id="car_115" type="car" route="route_east_north" depart="345" />
+  <vehicle id="car_116" type="car" route="route_north_east" depart="348" />
+  <vehicle id="car_117" type="car" route="route_north_west" depart="351" />
+  <vehicle id="car_118" type="car" route="route_south_east" depart="354" />
+  <vehicle id="car_119" type="car" route="route_south_west" depart="357" />
+</routes>

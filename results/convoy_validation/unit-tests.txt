@@ -1,0 +1,45 @@
+make: Entering directory '/tmp/greenlight-convoy-20261130.PMZaeD/controller'
+python3 -m unittest discover -s ../tests -v
+test_batch_rejection_is_atomic (test_control.ControlTests.test_batch_rejection_is_atomic) ... ok
+test_completion_and_release_grid (test_control.ControlTests.test_completion_and_release_grid) ... ok
+test_convoy_hold_timeout_fails_instead_of_restoring_under_follower (test_control.ControlTests.test_convoy_hold_timeout_fails_instead_of_restoring_under_follower) ... ok
+test_convoy_holds_shared_green_until_follower_passes (test_control.ControlTests.test_convoy_holds_shared_green_until_follower_passes) ... ok
+test_convoy_preserves_internal_junction_ownership (test_control.ControlTests.test_convoy_preserves_internal_junction_ownership) ... ok
+test_convoy_rejects_excess_duplicate_and_invalid_inputs (test_control.ControlTests.test_convoy_rejects_excess_duplicate_and_invalid_inputs) ... ok
+test_critical_body_overrun_recovers_original_release (test_control.ControlTests.test_critical_body_overrun_recovers_original_release) ... ok
+test_critical_capacity_is_reserved_until_completion (test_control.ControlTests.test_critical_capacity_is_reserved_until_completion) ... ok
+test_critical_late_wake_recovers_original_release (test_control.ControlTests.test_critical_late_wake_recovers_original_release) ... ok
+test_critical_overload_fault_is_explicit (test_control.ControlTests.test_critical_overload_fault_is_explicit) ... ok
+test_emergency_core_state_and_deadlines (test_control.ControlTests.test_emergency_core_state_and_deadlines) ... ok
+test_failsafe_admission_under_saturation (test_control.ControlTests.test_failsafe_admission_under_saturation) ... ok
+test_first_job_stall_is_detected (test_control.ControlTests.test_first_job_stall_is_detected) ... ok
+test_late_confirmation_cannot_become_success (test_control.ControlTests.test_late_confirmation_cannot_become_success) ... ok
+test_new_publication_does_not_hide_old_sample (test_control.ControlTests.test_new_publication_does_not_hide_old_sample) ... ok
+test_priority_and_fifo_order (test_control.ControlTests.test_priority_and_fifo_order) ... ok
+test_program_transition_cancels_old_phase_requests (test_control.ControlTests.test_program_transition_cancels_old_phase_requests) ... ok
+test_queue_contention_and_shutdown_complete (test_control.ControlTests.test_queue_contention_and_shutdown_complete) ... ok
+test_strict_fifo_does_not_accept_ordinary_policy (test_control.ControlTests.test_strict_fifo_does_not_accept_ordinary_policy) ... ok
+test_timed_signal_transitions_and_restoration (test_control.ControlTests.test_timed_signal_transitions_and_restoration) ... ok
+test_cycle_budget_is_shared_across_requests (test_traci.TraCITests.test_cycle_budget_is_shared_across_requests) ... ok
+test_duplicate_object_is_not_complete_sensing (test_traci.TraCITests.test_duplicate_object_is_not_complete_sensing) ... ok
+test_emergency_beyond_capacity_produces_error (test_traci.TraCITests.test_emergency_beyond_capacity_produces_error) ... ok
+test_error_subscription_remains_missing (test_traci.TraCITests.test_error_subscription_remains_missing) ... ok
+test_last_extended_result_is_preserved (test_traci.TraCITests.test_last_extended_result_is_preserved) ... ok
+test_long_vehicle_id_is_not_truncated (test_traci.TraCITests.test_long_vehicle_id_is_not_truncated) ... ok
+test_missing_count_is_not_success (test_traci.TraCITests.test_missing_count_is_not_success) ... ok
+test_partial_reply_does_not_restart_deadline (test_traci.TraCITests.test_partial_reply_does_not_restart_deadline) ... ok
+test_result_capacity_is_not_silent_truncation (test_traci.TraCITests.test_result_capacity_is_not_silent_truncation) ... ok
+test_silent_peer_has_bounded_failure (test_traci.TraCITests.test_silent_peer_has_bounded_failure) ... ok
+test_truncated_last_result_rejects_whole_sample (test_traci.TraCITests.test_truncated_last_result_rejects_whole_sample) ... ok
+test_two_results_short_framing (test_traci.TraCITests.test_two_results_short_framing) ... ok
+test_vehicle_capacity_is_accepted_exactly (test_traci.TraCITests.test_vehicle_capacity_is_accepted_exactly) ... ok
+test_wrong_get_object_is_rejected (test_traci.TraCITests.test_wrong_get_object_is_rejected) ... ok
+test_wrong_variable_is_rejected (test_traci.TraCITests.test_wrong_variable_is_rejected) ... ok
+test_zero_output_capacity_is_rejected (test_traci.TraCITests.test_zero_output_capacity_is_rejected) ... ok
+test_zero_subscriptions_has_explicit_count (test_traci.TraCITests.test_zero_subscriptions_has_explicit_count) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.917s
+
+OK
+make: Leaving directory '/tmp/greenlight-convoy-20261130.PMZaeD/controller'

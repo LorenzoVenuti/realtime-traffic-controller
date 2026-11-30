@@ -1,9 +1,8 @@
 /*
- * tl_config.c — compiled-in topology of the four-intersection scenario.
+ * tl_config.c — Topologia hardcoded di Test_1 (4 incroci).
  *
- * Every value here mirrors something in scenarios/test1_4: the phase structure
- * comes from tllogic_static.add.xml, the directions from detectors.add.xml, the
- * edge names from the network files. Change one side and this must follow.
+ * Coerente con tllogic_static.add.xml, detectors.add.xml e
+ * incrocio_test1.nod.xml/.edg.xml dello scenario test1_4.
  */
 
 #include "tl_config.h"
@@ -18,27 +17,27 @@ const char *const GL_TL_IDS[GL_NUM_INTERSECTIONS] = {
 const char *const GL_DIR_NAMES[GL_DIR_COUNT] = { "W", "E", "N", "S" };
 
 static const gl_tl_config_t G_tl_cfg[GL_NUM_INTERSECTIONS] = {
-    /* incrocio1: three approaches W, E, S
-     *   phase 0 "GGggrrrrGGGg" -> W + S green
-     *   phase 2 "rrrrGGGgGrrr" -> E green */
+    /* incrocio1: 3 bracci W, E, S
+     *   phase0 "GGggrrrrGGGg" -> W + S green
+     *   phase2 "rrrrGGGgGrrr" -> E green */
     [0] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_S]=true },
         .dirs_phase0  = { GL_DIR_W, GL_DIR_S }, .n_dirs_phase0 = 2,
         .dirs_phase2  = { GL_DIR_E },           .n_dirs_phase2 = 1,
     },
-    /* incrocio2: three approaches W, E, N */
+    /* incrocio2: 3 bracci W, E, N */
     [1] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_N]=true },
         .dirs_phase0  = { GL_DIR_W, GL_DIR_E }, .n_dirs_phase0 = 2,
         .dirs_phase2  = { GL_DIR_N },           .n_dirs_phase2 = 1,
     },
-    /* incrocio3: three approaches W, E, S, mirroring incrocio1 */
+    /* incrocio3: 3 bracci W, E, S (specchio di incrocio1) */
     [2] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_S]=true },
         .dirs_phase0  = { GL_DIR_W, GL_DIR_S }, .n_dirs_phase0 = 2,
         .dirs_phase2  = { GL_DIR_E },           .n_dirs_phase2 = 1,
     },
-    /* incrocio4: four approaches N, E, W, S */
+    /* incrocio4: 4 bracci N, E, W, S */
     [3] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_N]=true, [GL_DIR_S]=true },
         .dirs_phase0  = { GL_DIR_N, GL_DIR_S }, .n_dirs_phase0 = 2,
@@ -52,8 +51,8 @@ const gl_tl_config_t *gl_tl_cfg(int tl_idx)
     return &G_tl_cfg[tl_idx];
 }
 
-/* Links per intersection (characters in the state string), from
- * tllogic_static.add.xml: 12 for the first three, 20 for the fourth. */
+/* Numero di link (caratteri di stato RYG) per TL, da tllogic_static.add.xml
+ * (vedi commento in testa a quel file: incrocio1/2/3=12, incrocio4=20). */
 static const int G_tl_num_links[GL_NUM_INTERSECTIONS] = { 12, 12, 12, 20 };
 
 int gl_tl_num_links(int tl_idx)
@@ -62,17 +61,24 @@ int gl_tl_num_links(int tl_idx)
     return G_tl_num_links[tl_idx];
 }
 
+const char *gl_tl_emergency_state(int tl_idx)
+{
+    static const char *const states[GL_NUM_INTERSECTIONS] = {
+        "GGggrrrrGGGg", "rrrrrrrrGGGG", "GGggrrrrGGGg",
+        "rrrrrGGGggrrrrrGGGgg"
+    };
+    return tl_idx >= 0 && tl_idx < GL_NUM_INTERSECTIONS ? states[tl_idx] : NULL;
+}
+
 typedef struct {
     const char *edge;
     int         tl_idx;
 } edge_to_tl_t;
 
-/* The west-east emergency route. Edge lengths are deliberately NOT here: the
- * real lane length is read from the simulator at runtime, because the 80 m
- * node-to-node distance overestimates the drivable lane, which netconvert
- * shortens to make room for the intersection geometry. Hard-coding 80 m would
- * make every remaining-distance calculation optimistic by a few metres — in the
- * direction that delays a preemption. See gateway.c and snapshot.lane_len. */
+/* Rotta del veicolo di emergenza W->E. La lunghezza degli edge NON e' qui:
+ * la lunghezza reale della corsia va letta da SUMO a runtime (la distanza
+ * nodo-nodo di 80m sovrastima la corsia drivabile, che netconvert accorcia
+ * per la geometria dell'incrocio). Vedi gateway.c / snapshot.lane_len. */
 static const edge_to_tl_t G_emergency_route[] = {
     { "entry_west_1_to_incrocio1", 0  },
     { "incrocio1_to_incrocio2",    1  },
@@ -89,4 +95,20 @@ int gl_edge_to_tl_idx(const char *edge)
             return G_emergency_route[i].tl_idx;
     }
     return -1;
+}
+
+const char *gl_tl_static_state(int tl_idx)
+{
+    static const char *const states[GL_NUM_INTERSECTIONS]={
+        "GGggrrrrGGGg", "rrrrGGGgGGgg", "GGggrrrrGGGg", "GGGggrrrrrGGGggrrrrr"
+    };
+    return tl_idx>=0 && tl_idx<GL_NUM_INTERSECTIONS ? states[tl_idx] : NULL;
+}
+bool gl_emergency_edge_supported(const char *edge)
+{
+    if(!edge || !edge[0]) return false;
+    if(edge[0]==':') return true;
+    for(size_t i=0;G_emergency_route[i].edge;++i)
+        if(strcmp(edge,G_emergency_route[i].edge)==0) return true;
+    return false;
 }

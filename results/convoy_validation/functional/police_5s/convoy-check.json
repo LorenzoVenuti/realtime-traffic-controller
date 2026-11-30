@@ -1,0 +1,28 @@
+{
+  "priority_arrivals": 2,
+  "all_arrivals": 52,
+  "restorations_after_both_clear": 3,
+  "observed_departures_s": {
+    "ambulance_0": 40.0,
+    "police_0": 47.7
+  },
+  "crossings_s": {
+    "ambulance_0": {
+      "0": 56.1,
+      "1": 67.9,
+      "2": 83.3
+    },
+    "police_0": {
+      "0": 58.6,
+      "1": 66.7,
+      "2": 83.3
+    }
+  },
+  "contract": {
+    "critical_requests": 6,
+    "confirmed_transitions": 6,
+    "signal_records": 14,
+    "max_origin_to_final_ms": 199.377,
+    "max_origin_to_final_sim_s": 4.0
+  }
+}

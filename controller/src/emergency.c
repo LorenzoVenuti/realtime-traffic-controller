@@ -1,159 +1,92 @@
-/*
- * emergency.c — the emergency handler: memory only, no I/O.
- */
-
+/* Periodic wrapper; each intersection has one bounded shared reservation. */
 #include "emergency.h"
+#include "emergency_core.h"
 #include "cmdq.h"
-#include "common.h"
 #include "eventlog.h"
+#include "measurement.h"
 #include "rt_task.h"
-#include "snapshot.h"
 #include "tl_config.h"
-
+#include "watchdog.h"
 #include <stdatomic.h>
-#include <stdio.h>
 #include <string.h>
 
-static atomic_int G_preempted_tl = -1;
+static atomic_uint G_reserved;
 
-int gl_emergency_preempted_tl(void)
+bool gl_emergency_controls_tl(int index)
 {
-    return atomic_load(&G_preempted_tl);
+    return index>=0 && index<GL_NUM_INTERSECTIONS &&
+           (atomic_load(&G_reserved) & (1U<<index))!=0;
 }
 
-static void push_program(int tl_idx, const char *program)
+void *gl_emergency_task(void *argument)
 {
-    gl_cmd_t c = {
-        .type   = GL_CMD_SET_PROGRAM,
-        .prio   = GL_CMDPRIO_EMERGENCY,
-        .tl_idx = tl_idx,
-    };
-    snprintf(c.program, sizeof c.program, "%s", program);
-    if (gl_cmdq_push(&c) != 0)
-        fprintf(stderr, "[emergency] WARN: command queue full (%s->%s)\n",
-                GL_TL_IDS[tl_idx], program);
-}
-
-void *gl_emergency_task(void *arg)
-{
-    gl_rt_task_t *self = arg;
+    gl_rt_task_t *self=argument;
     gl_rt_task_start(self);
-
-    bool active = false;
-    char last_id[TRACI_MAX_ID_LEN] = "";
-    gl_snapshot_t snap;
-
-    /* State for the preemption safety ceiling (GL_EMERG_MAX_PREEMPT_S): when the
-     * current intersection started being preempted, and which edge we gave up on
-     * to break a deadlock — no intersection is preempted again until the vehicle
-     * leaves that edge. */
-    double preempt_since  = 0.0;
-    char   abandoned_road[TRACI_MAX_ID_LEN] = "";
-
-    while (!gl_rt_should_stop()) {
-        gl_snapshot_read(&snap);
-        if (!snap.valid) {
-            gl_rt_task_sleep_until_next_period(self);
-            continue;
-        }
-
-        bool        found = snap.n_emerg > 0;
-        const char *road  = found ? snap.emerg[0].road : "";
-        const char *id    = found ? snap.emerg[0].id   : "";
-
-        /* an internal edge ":..." means the vehicle is inside the intersection:
-         * leave the preemption state exactly as it is */
-        if (found && road[0] == ':') {
-            gl_rt_task_sleep_until_next_period(self);
-            continue;
-        }
-
-        if (found && !active) {
-            fprintf(stderr, "[emergency] DETECT t=%.1fs vehicle=%s road=%s\n",
-                    snap.sim_time, id, road);
-            gl_eventlog_push(snap.sim_time, "DETECT vehicle=%s road=%s", id, road);
-        } else if (!found && active) {
-            fprintf(stderr, "[emergency] CLEAR  t=%.1fs (last vehicle=%s)\n",
-                    snap.sim_time, last_id);
-            gl_eventlog_push(snap.sim_time, "CLEAR last_vehicle=%s", last_id);
-        }
-
-        /* The target intersection is the one at the end of the current edge, but
-         * it is preempted only once the vehicle enters the approach zone:
-         * remaining distance <= max(threshold * speed, minimum distance).
-         *
-         * The remaining distance uses the REAL lane length read from the
-         * simulator, not the node-to-node distance. netconvert shortens lanes for
-         * the intersection geometry, so using the nominal 80 m kept the estimate
-         * above the threshold until the vehicle had already left the edge — and
-         * the first intersection was never preempted at all. */
-        int    cur       = atomic_load(&G_preempted_tl);
-        int    target_tl = found ? gl_edge_to_tl_idx(road) : -1;
-        double remaining = -1.0;
-        int    new_tl    = -1;
-
-        /* Once the vehicle leaves the edge we gave up on, the give-up expires
-         * and preemption is allowed again. */
-        if (abandoned_road[0] && strcmp(road, abandoned_road) != 0)
-            abandoned_road[0] = '\0';
-
-        if (target_tl >= 0 && strcmp(road, abandoned_road) != 0) {
-            double len   = snap.emerg[0].lane_len;
-            double speed = snap.emerg[0].speed;
-            double pos   = snap.emerg[0].lane_pos;
-            if (len > 0.0) {
-                remaining = len - pos;
-                if (remaining < 0.0) remaining = 0.0;
-                double zone = GL_EMERG_ETA_THRESHOLD_S * speed;
-                if (zone < GL_EMERG_MIN_DIST_M) zone = GL_EMERG_MIN_DIST_M;
-                if (remaining <= zone) new_tl = target_tl;
-            } else {
-                /* Lane length unknown, the query failed. Fall back to preempting
-                 * as soon as the vehicle is on the edge: too early is wasteful,
-                 * too late is a missed emergency. */
-                new_tl = target_tl;
+    gl_emergency_core_t state;
+    gl_emergency_core_init(&state);
+    uint64_t pending[GL_NUM_INTERSECTIONS]={0};
+    while(!gl_rt_should_stop()) {
+        gl_snapshot_t snapshot;
+        gl_snapshot_read(&snapshot);
+        self->job_snapshot_age_ns=gl_snapshot_age_ns(&snapshot);
+        self->job_sample_age_ns=gl_snapshot_sample_age_ns(&snapshot);
+        if(snapshot.valid && self->job_sample_age_ns>GL_SNAPSHOT_MAX_AGE_NS)
+            gl_watchdog_trigger_failsafe("emergency snapshot expired");
+        if(!gl_watchdog_failsafe_active()) {
+            bool completed[GL_NUM_INTERSECTIONS]={false},failed[GL_NUM_INTERSECTIONS]={false};
+            for(int tl=0;tl<GL_NUM_INTERSECTIONS;++tl) {
+                if(!pending[tl]) continue;
+                gl_command_result_t result=gl_measure_command_result(pending[tl]);
+                completed[tl]=result==GL_COMMAND_CONFIRMED;
+                failed[tl]=result==GL_COMMAND_FAILED;
+            }
+            gl_emergency_action_t action;
+            gl_emergency_core_step(&state,&snapshot,gl_measure_now_ns(),completed,failed,&action);
+            for(int tl=0;tl<GL_NUM_INTERSECTIONS;++tl)
+                if(!state.pending[tl]) pending[tl]=0;
+            atomic_store(&G_reserved,action.reserved);
+            if(action.fault) gl_watchdog_trigger_failsafe(action.fault);
+            for(size_t i=0;i<action.notice_count;++i) {
+                const gl_emergency_notice_t *record=&action.notices[i];
+                gl_emergency_event_t kind=record->kind==GL_NOTICE_DETECT ? GL_EV_DETECT :
+                    record->kind==GL_NOTICE_CLEAR ? GL_EV_CLEAR : GL_EV_ZONE;
+                gl_eventlog_emergency(snapshot.sim_time,kind,record->tl_idx,0,
+                                      record->vehicle,record->road,record->distance);
+            }
+            if(action.count && !gl_watchdog_failsafe_active()) {
+                gl_cmd_t commands[GL_NUM_INTERSECTIONS]={0};
+                uint64_t ids[GL_NUM_INTERSECTIONS]={0};
+                double scale=(double)self->period_ns/(double)GL_PERIOD_EMERGENCY_NS;
+                for(size_t i=0;i<action.count;++i) {
+                    const gl_emergency_request_t *request=&action.requests[i];
+                    gl_cmd_t *command=&commands[i];
+                    command->type=GL_CMD_SET_PROGRAM;
+                    command->prio=GL_CMDPRIO_EMERGENCY;
+                    command->tl_idx=request->tl_idx;
+                    const char *program=request->emergency ? GL_PROG_EMERGENCY : GL_PROG_STATIC;
+                    memcpy(command->program,program,strlen(program)+1);
+                    command->origin_wall_ns=request->origin_ns;
+                    command->origin_sim_time_s=request->origin_sim;
+                    command->decision_deadline_ns=request->origin_ns+GL_EMERGENCY_DECISION_NS;
+                    command->deadline_ns=request->origin_ns+(uint64_t)((GL_EMERGENCY_COMPLETE_S*scale+1.0)*1e9);
+                    command->deadline_sim=request->origin_sim+GL_EMERGENCY_COMPLETE_S;
+                    if(request->emergency) memcpy(command->origin_vehicle,request->vehicle,sizeof command->origin_vehicle);
+                }
+                if(gl_cmdq_push_batch(commands,action.count,ids)!=0)
+                    gl_watchdog_trigger_failsafe("critical transition admission failed");
+                else {
+                    gl_emergency_core_admitted(&state,&action);
+                    for(size_t i=0;i<action.count;++i) {
+                        const gl_emergency_request_t *request=&action.requests[i];
+                        pending[request->tl_idx]=ids[i];
+                        gl_eventlog_emergency(snapshot.sim_time,request->emergency ? GL_EV_PREEMPT : GL_EV_RESTORE,
+                            request->tl_idx,ids[i],request->vehicle,"",request->distance);
+                    }
+                }
             }
         }
-
-        /* Safety ceiling. Holding the same intersection this long means the
-         * vehicle is stuck, and the preemption is now starving every other
-         * approach — including the ones whose traffic has to move before the
-         * emergency vehicle can. Release it, and give up on this edge until the
-         * vehicle leaves it. */
-        if (new_tl >= 0 && new_tl == cur &&
-            (snap.sim_time - preempt_since) > GL_EMERG_MAX_PREEMPT_S) {
-            fprintf(stderr, "[emergency] GIVE-UP %s after %.0fs (vehicle stuck, "
-                            "releasing to avoid gridlock) t=%.1fs\n",
-                    GL_TL_IDS[cur], snap.sim_time - preempt_since, snap.sim_time);
-            gl_eventlog_push(snap.sim_time, "giveup %s after %.0fs",
-                             GL_TL_IDS[cur], snap.sim_time - preempt_since);
-            snprintf(abandoned_road, sizeof abandoned_road, "%s", road);
-            new_tl = -1;
-        }
-
-        if (new_tl != cur) {
-            if (cur >= 0) {
-                push_program(cur, GL_PROG_STATIC);
-                fprintf(stderr, "[emergency] restore %s -> %s (t=%.1fs)\n",
-                        GL_TL_IDS[cur], GL_PROG_STATIC, snap.sim_time);
-                gl_eventlog_push(snap.sim_time, "restore %s->%s", GL_TL_IDS[cur], GL_PROG_STATIC);
-            }
-            if (new_tl >= 0) {
-                push_program(new_tl, GL_PROG_EMERGENCY);
-                fprintf(stderr, "[emergency] preempt %s -> %s (t=%.1fs, dist=%.1fm)\n",
-                        GL_TL_IDS[new_tl], GL_PROG_EMERGENCY, snap.sim_time, remaining);
-                gl_eventlog_push(snap.sim_time, "preempt %s->%s dist=%.1fm",
-                                 GL_TL_IDS[new_tl], GL_PROG_EMERGENCY, remaining);
-                preempt_since = snap.sim_time;   /* start the ceiling timer */
-            }
-            atomic_store(&G_preempted_tl, new_tl);
-        }
-
-        active = found;
-        if (found)
-            snprintf(last_id, sizeof last_id, "%s", id);
-
         gl_rt_task_sleep_until_next_period(self);
     }
+    gl_rt_task_finish(self);
     return NULL;
 }

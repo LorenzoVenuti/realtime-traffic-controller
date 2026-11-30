@@ -1,10 +1,11 @@
 /*
- * telemetry.c — producer side of the real-time telemetry (POSIX shared memory).
+ * telemetry.c — produttore della telemetria RT (shared memory POSIX).
  *
- * Every function writes with atomic stores into a slot the caller solely owns,
- * so no lock is needed — see docs/architecture.md. If initialisation fails the
- * controller carries on normally: telemetry is external observation, never a
- * requirement for real-time correctness.
+ * Ogni funzione scrive con store atomici su uno slot di cui il chiamante
+ * e' l'unico proprietario: non serve nessun lock (ARCHITETTURA.md par.
+ * 11). Se l'inizializzazione fallisce, il controllore continua a
+ * funzionare normalmente: la telemetria e' solo osservabilita' esterna,
+ * mai un requisito per la correttezza RT.
  */
 
 #include "telemetry.h"
@@ -29,31 +30,31 @@ static uint64_t now_ns(void)
 
 int gl_telemetry_init(void)
 {
-    /* Clear any stale segment left by a previous run that ended without
-     * gl_telemetry_close() — a kill -9, or a crash. */
+    /* Pulisce un eventuale segmento stantio lasciato da una run precedente
+     * terminata senza gl_telemetry_close() (es. kill -9, crash). */
     shm_unlink(GL_TELEMETRY_SHM_NAME);
 
     int fd = shm_open(GL_TELEMETRY_SHM_NAME, O_CREAT | O_RDWR, 0666);
     if (fd < 0) {
-        fprintf(stderr, "[telemetry] WARN: shm_open failed, dashboard disabled: %s\n",
+        fprintf(stderr, "[telemetry] WARN: shm_open fallita, dashboard disattivata: %s\n",
                 strerror(errno));
         return -1;
     }
     if (ftruncate(fd, (off_t)sizeof(gl_telemetry_t)) != 0) {
-        fprintf(stderr, "[telemetry] WARN: ftruncate failed: %s\n", strerror(errno));
+        fprintf(stderr, "[telemetry] WARN: ftruncate fallita: %s\n", strerror(errno));
         close(fd);
         return -1;
     }
     void *p = mmap(NULL, sizeof(gl_telemetry_t), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    close(fd);   /* the mapping outlives the descriptor (POSIX) */
+    close(fd);   /* il mapping resta valido dopo la chiusura del fd (POSIX) */
     if (p == MAP_FAILED) {
-        fprintf(stderr, "[telemetry] WARN: mmap failed: %s\n", strerror(errno));
+        fprintf(stderr, "[telemetry] WARN: mmap fallita: %s\n", strerror(errno));
         return -1;
     }
 
     G_shm = (gl_telemetry_t *)p;
     memset(G_shm, 0, sizeof(*G_shm));
-    fprintf(stderr, "[telemetry] shm '%s' ready (%zu bytes, up to %d tasks)\n",
+    fprintf(stderr, "[telemetry] shm '%s' pronta (%zu byte, max %d task)\n",
             GL_TELEMETRY_SHM_NAME, sizeof(gl_telemetry_t), GL_TELEMETRY_MAX_TASKS);
     return 0;
 }
@@ -64,7 +65,7 @@ int gl_telemetry_register(const char *name, int prio, long period_ns)
 
     uint32_t idx = atomic_fetch_add(&G_shm->n_tasks, 1);
     if (idx >= GL_TELEMETRY_MAX_TASKS) {
-        fprintf(stderr, "[telemetry] WARN: no slots left (max %d), '%s' not tracked\n",
+        fprintf(stderr, "[telemetry] WARN: slot esauriti (max %d), '%s' non tracciato\n",
                 GL_TELEMETRY_MAX_TASKS, name);
         return -1;
     }

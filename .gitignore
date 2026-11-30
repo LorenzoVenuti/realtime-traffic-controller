@@ -58,3 +58,11 @@ build/
 *.mp4
 *.mov
 *.parquet
+
+# Isolated functional-run outputs
+results/runs/
+artifacts/
+*.core
+
+# Local raw diagnostics stay outside the public source tree.
+docs/logs/

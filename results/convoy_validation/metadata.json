@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-30",
+  "version": "0.2.0",
+  "kernel": "Linux 6.8.0-151-generic aarch64",
+  "compiler": "GCC 13.3",
+  "sumo": "1.18",
+  "time_scale": 1,
+  "sim_end_s": 600,
+  "policies": {
+    "watchdog": 95,
+    "emergency_handler": 94,
+    "traci_gateway": 93,
+    "phase_planner": 90
+  },
+  "worker_affinity_vcpu": 0,
+  "unit_tests_passed": 37,
+  "functional_convoy_cases_passed": 3,
+  "original_regression_cases_passed": 8,
+  "nominal_passed": false,
+  "capability_removal_exit": 0
+}

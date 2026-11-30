@@ -1,26 +1,6 @@
-/*
- * rt_task.h — periodic real-time tasks.
- *
- * Wraps pthreads, SCHED_FIFO and absolute sleep on CLOCK_MONOTONIC to get
- * stable periodicity and bounded jitter.
- *
- * Portability: Linux uses clock_nanosleep(TIMER_ABSTIME); macOS — development
- * only, never measurements — falls back to an equivalent shim built on relative
- * nanosleep (see rt_task.c).
- *
- * Life of a periodic task:
- *
- *   void *my_task(void *arg) {
- *       gl_rt_task_t *self = arg;
- *       gl_rt_task_start(self);                  // takes t0 from the monotonic clock
- *       while (!gl_rt_should_stop()) {
- *           // ----- periodic body -----
- *           ...
- *           // -------------------------
- *           gl_rt_task_sleep_until_next_period(self);
- *       }
- *       return NULL;
- *   }
+/* Periodic POSIX task helpers and observed timing; no schedulability guarantee.
+ * Linux uses absolute clock_nanosleep; Darwin emulates it with relative sleep.
+ * Critical releases are retained while within deadline; overload is explicit.
  */
 
 #ifndef GREENLIGHT_RT_TASK_H
@@ -29,24 +9,19 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <time.h>
 
 typedef struct {
     const char     *name;
-    int             prio;          /* SCHED_FIFO priority; <=0 => SCHED_OTHER */
-    long            period_ns;     /* activation period, already scaled by --time-scale */
-    /* Relative deadline (ns), used ONLY for counting deadline misses and for
-     * telemetry — never for releases, which stay driven by period_ns. Left <=0
-     * at initialisation, gl_rt_task_create() sets it equal to period_ns, the
-     * common D = T case.
-     *
-     * It exists for tasks whose real work has a different cadence from their
-     * activation period: the TraCI gateway activates every 50 ms to drain the
-     * command queue, but performs the actual simulation step — the work with a
-     * timing constraint — only every second activation, with a natural deadline
-     * of 100 ms, the simulator's step length. See GL_SIM_STEP_LENGTH_S in
-     * common.h and docs/notable-bugs.md. */
+    int             prio;          /* priorita' SCHED_FIFO; <=0 => SCHED_OTHER */
+    long            period_ns;     /* periodo di attivazione (gia' scalato da --time-scale) */
+    /* Relative response deadline from the original release. It controls miss
+     * accounting and, when enforce_deadline is true, latched failure/cancellation.
+     * Releases still follow period_ns. Nonpositive D defaults to T at creation.
+     * Handler/gateway have T=50 ms and D=100 ms at nominal speed. */
     long            deadline_ns;
+    bool            enforce_deadline;
     void          *(*entry)(void *);
     void           *arg;
 
@@ -54,62 +29,74 @@ typedef struct {
     struct timespec next_release;
     unsigned long   deadline_misses;
 
-    /* Incremented on every completed job; the watchdog checks that it advances.
-     * Atomic because another thread reads it without a lock. */
+    /* incrementato a ogni job completato: il watchdog (M3) verifichera'
+     * che avanzi. atomic: letto da un altro thread senza lock. */
     _Atomic unsigned long heartbeat;
 
-    /* Slot in the telemetry shared memory (docs/architecture.md), assigned by
-     * gl_rt_task_create(); -1 when telemetry is disabled. The generic states
-     * (running, sleeping) are handled automatically by gl_rt_task_start and
-     * gl_rt_task_sleep_until_next_period; the gateway writes its own substates
-     * directly. */
+    /* slot nella shm di telemetria (ARCHITETTURA.md par. 11), assegnato
+     * da gl_rt_task_create(); -1 se la telemetria e' disattivata. Gli
+     * stati generici (RUNNING/SLEEPING) sono gestiti automaticamente da
+     * gl_rt_task_start/sleep_until_next_period; il gateway sovrascrive i
+     * propri sottostati (GW_CMDQ/GW_SIMSTEP) direttamente. */
     int             telemetry_slot;
 
-    /* Per-job logging: release and start of the CURRENT job, captured at the end
-     * of the previous sleep. The complete record — with end taken as the entry
-     * into the next sleep — is appended to the log buffer by
-     * gl_rt_task_sleep_until_next_period. */
+    /* logging per job (PLANNING.md M2): release e start del job
+     * CORRENTE, catturati alla fine della sleep precedente; il record
+     * completo (con end = ingresso della prossima sleep) viene accodato
+     * in logbuf da gl_rt_task_sleep_until_next_period. */
     struct timespec job_release;
     struct timespec job_start;
+    /* Per-thread CPU clock at job start; independent of wall-clock waits. */
+    struct timespec job_cpu_start;
+    /* Elapsed time inside the SIMSTEP TraCI call; zero for other jobs. */
+    uint64_t        job_simstep_roundtrip_ns;
+    /* Age of the copied snapshot when a decision job reads it. */
+    uint64_t        job_snapshot_age_ns;
+    uint64_t        job_sample_age_ns;
     unsigned long   job_seq;
+    bool job_open;
 
-    /* Task start wall-clock, for the gl_rt_debug_freeze test hook. */
+    /* wall-clock di avvio del task, per l'hook di test gl_rt_debug_freeze. */
     struct timespec debug_start;
 } gl_rt_task_t;
 
-/* Create the thread with SCHED_FIFO if possible, SCHED_OTHER otherwise. */
+/* Crea il thread con SCHED_FIFO se possibile, altrimenti SCHED_OTHER. */
 int  gl_rt_task_create(gl_rt_task_t *t);
 
-/* Wait for the thread to terminate. */
+/* Aspetta la terminazione del thread. */
 int  gl_rt_task_join(gl_rt_task_t *t);
 
-/* Call from the thread body, at the top of the entry function. */
+/* Da chiamare dal corpo del thread, all'inizio della funzione entry. */
 void gl_rt_task_start(gl_rt_task_t *t);
 
-/* Sleep until the next absolute release time (job_release + period_ns) and
- * advance it. The job that just finished is checked for a deadline miss against
- * job_release + deadline_ns, which is not necessarily period_ns (see above); a
- * late job is counted but does NOT resynchronise the release schedule, which
- * stays driven by period_ns alone. */
+/* Complete the current job against its original release + deadline, then use
+ * the next absolute release. Critical jobs retain overdue releases while the
+ * contract holds; after a miss, latch failure and explicitly count cancellations.
+ * Best-effort jobs resynchronize and count skipped releases. No unlimited backlog.
+ */
 void gl_rt_task_sleep_until_next_period(gl_rt_task_t *t);
+void gl_rt_task_finish(gl_rt_task_t *t);
+void gl_rt_require_fifo(bool required);
+/* Registered before thread creation; called outside all metadata mutexes. */
+void gl_rt_set_fault_handler(void (*handler)(const char *));
 
-/* Global shutdown signalling. */
+/* Segnali di shutdown globali. */
 void gl_rt_request_stop(void);
+void gl_rt_request_failure(void);
+bool gl_rt_failed(void);
 bool gl_rt_should_stop(void);
 
-/* Initialise a mutex with the priority inheritance protocol. Falls back to a
- * standard mutex with a warning if the protocol is unavailable. Returns 0 on
- * success. */
+/* Inizializza un mutex con protocollo PTHREAD_PRIO_INHERIT (PIP).
+ * Se il protocollo non e' disponibile, fallback a mutex standard con
+ * warning. Ritorna 0 su successo. */
 int gl_mutex_init_pi(pthread_mutex_t *m);
 
-/* Test hook for the watchdog: makes the task named 'task_name' deliberately
- * stall — it stops advancing its heartbeat while staying responsive to
- * gl_rt_request_stop, so shutdown remains clean — 'after_s' wall-clock seconds
- * after its own start. No effect unless called; call it from main() before
- * creating the tasks. Exposed on the command line as --freeze-task.
- *
- * The failsafe path is worth demonstrating on demand rather than arguing about
- * on paper. */
+/* Solo per test/demo del watchdog (M3): fa "bloccare" deliberatamente
+ * (smette di avanzare l'heartbeat, resta comunque reattivo a
+ * gl_rt_request_stop per uno shutdown pulito) il task di nome
+ * 'task_name' dopo 'after_s' secondi wall-clock dal proprio avvio.
+ * Nessun effetto se non chiamata. Va chiamata da main() prima di
+ * creare i task. Vedi anche l'opzione --freeze-task. */
 void gl_rt_debug_freeze(const char *task_name, double after_s);
 
 #endif /* GREENLIGHT_RT_TASK_H */

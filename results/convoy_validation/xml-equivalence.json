@@ -1,0 +1,14 @@
+{
+  "retained_public_xml_with_identical_parsed_content": [
+    "scenarios/test1_4/detectors.add.xml",
+    "scenarios/test1_4/incrocio_test1.edg.xml",
+    "scenarios/test1_4/incrocio_test1.net.xml",
+    "scenarios/test1_4/incrocio_test1.nod.xml",
+    "scenarios/test1_4/incrocio_test1.rou.xml",
+    "scenarios/test1_4/incrocio_test1.sumocfg",
+    "scenarios/test1_4/incrocio_test1.wcet.rou.xml",
+    "scenarios/test1_4/incrocio_test1.wcet.sumocfg",
+    "scenarios/test1_4/tllogic_fixed30.add.xml",
+    "scenarios/test1_4/tllogic_static.add.xml"
+  ]
+}

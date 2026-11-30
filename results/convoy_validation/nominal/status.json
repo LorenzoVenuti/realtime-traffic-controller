@@ -1,0 +1,61 @@
+{
+  "passed": false,
+  "controller_exit": 2,
+  "harness_exit": 1,
+  "reason": "Critical job deadline miss: handler woke after its 100 ms deadline; failsafe latched",
+  "critical_misses": [
+    {
+      "job_seq": 4355,
+      "wake_lateness_ms": 100.653703,
+      "execution_ms": 0.016166,
+      "response_ms": 100.669869
+    },
+    {
+      "job_seq": 4406,
+      "wake_lateness_ms": 132.252946,
+      "execution_ms": 0.003167,
+      "response_ms": 132.256113
+    },
+    {
+      "job_seq": 4634,
+      "wake_lateness_ms": 101.129875,
+      "execution_ms": 0.00325,
+      "response_ms": 101.133125
+    }
+  ],
+  "tasks": {
+    "emergency_handler": {
+      "jobs": 12014,
+      "misses": 3,
+      "skipped": 0,
+      "cancelled": 8,
+      "max_response_ms": 132.256113,
+      "max_wake_ms": 132.252946
+    },
+    "phase_planner": {
+      "jobs": 1203,
+      "misses": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "max_response_ms": 51.82293,
+      "max_wake_ms": 51.81968
+    },
+    "traci_gateway": {
+      "jobs": 12000,
+      "misses": 6,
+      "skipped": 22,
+      "cancelled": 0,
+      "max_response_ms": 170.372266,
+      "max_wake_ms": 132.200865
+    },
+    "watchdog": {
+      "jobs": 3006,
+      "misses": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "max_response_ms": 132.366692,
+      "max_wake_ms": 132.357317
+    }
+  },
+  "note": "No kernel/hypervisor causal attribution follows from these CSVs alone."
+}
