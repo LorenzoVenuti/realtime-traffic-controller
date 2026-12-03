@@ -69,7 +69,21 @@ struct gl_traci {
     uint64_t timeout_ns;
     uint64_t deadline_ns;
     uint64_t cycle_deadline_ns;
+    traci_io_measure_t io_measure;
 };
+
+void traci_begin_io_measurement(gl_traci_t *t)
+{
+    if (t) t->io_measure = (traci_io_measure_t){ .enabled = true };
+}
+
+traci_io_measure_t traci_end_io_measurement(gl_traci_t *t)
+{
+    if (!t || !t->io_measure.enabled) return (traci_io_measure_t){0};
+    traci_io_measure_t result = t->io_measure;
+    t->io_measure = (traci_io_measure_t){0};
+    return result;
+}
 
 /* ============================================================
  *  Helpers big-endian per buffer in stile "append"
@@ -177,14 +191,37 @@ static int io_transfer(gl_traci_t *t, void *buffer, size_t length, bool sending)
 {
     uint8_t *bytes = buffer;
     while (length > 0) {
-        if (wait_ready(t->fd, sending ? POLLOUT : POLLIN, t->deadline_ns) < 0)
+        uint64_t began = t->io_measure.enabled ? monotonic_ns() : 0;
+        int ready = wait_ready(t->fd, sending ? POLLOUT : POLLIN, t->deadline_ns);
+        if (t->io_measure.enabled) {
+            int saved_errno = errno;
+            t->io_measure.wait_ns += monotonic_ns() - began;
+            ++t->io_measure.wait_calls;
+            errno = saved_errno;
+        }
+        if (ready < 0)
             return invalidate(t);
         int flags = 0;
 #ifdef MSG_NOSIGNAL
         if (sending) flags = MSG_NOSIGNAL;
 #endif
+        began = t->io_measure.enabled ? monotonic_ns() : 0;
         ssize_t n = sending ? send(t->fd, bytes, length, flags)
                             : recv(t->fd, bytes, length, 0);
+        if (t->io_measure.enabled) {
+            int saved_errno = errno;
+            uint64_t elapsed = monotonic_ns() - began;
+            if (sending) {
+                t->io_measure.send_ns += elapsed;
+                ++t->io_measure.send_calls;
+                if (n > 0) t->io_measure.bytes_sent += (uint64_t)n;
+            } else {
+                t->io_measure.receive_ns += elapsed;
+                ++t->io_measure.receive_calls;
+                if (n > 0) t->io_measure.bytes_received += (uint64_t)n;
+            }
+            errno = saved_errno;
+        }
         if (n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
             continue;
         if (n <= 0) { if (n == 0) errno = ECONNRESET; return invalidate(t); }

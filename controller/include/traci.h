@@ -54,6 +54,17 @@
 /* Manico opaco verso il socket TraCI. */
 typedef struct gl_traci gl_traci_t;
 
+/* Optional elapsed-time diagnostics, owned by the single socket thread.
+ * Readiness includes poll and its bookkeeping; none of these are CPU WCET. */
+typedef struct {
+    bool enabled;
+    uint64_t wait_ns, send_ns, receive_ns;
+    uint64_t bytes_sent, bytes_received;
+    uint64_t wait_calls, send_calls, receive_calls;
+} traci_io_measure_t;
+void traci_begin_io_measurement(gl_traci_t *t);
+traci_io_measure_t traci_end_io_measurement(gl_traci_t *t);
+
 /* Limiti delle API "lista" (numero massimo elementi e lunghezza max id). */
 #define TRACI_MAX_IDS         128
 #define TRACI_MAX_ID_LEN       64

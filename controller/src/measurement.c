@@ -30,6 +30,15 @@ typedef struct {
 } signal_measure_t;
 static signal_measure_t G_signals[SIGNAL_CAP];
 static size_t G_signal_count;
+typedef struct {
+    double sim_time_s;
+    uint64_t start_ns, end_ns;
+    int result;
+    traci_io_measure_t io;
+} io_measure_t;
+static io_measure_t G_io[STEP_CAP];
+static size_t G_io_count;
+static bool G_io_overflow;
 static gl_step_measure_t G_steps[STEP_CAP];
 static command_measure_t G_commands[COMMAND_CAP];
 static _Atomic size_t G_step_count = 0;
@@ -47,6 +56,15 @@ void gl_measure_step(const gl_step_measure_t *record)
 {
     size_t i = atomic_fetch_add(&G_step_count, 1);
     if (i < STEP_CAP) G_steps[i] = *record;
+}
+
+void gl_measure_simstep_io(double sim_time_s, uint64_t start_ns, uint64_t end_ns,
+                           int result, const traci_io_measure_t *io)
+{
+    if (!io || !io->enabled) return;
+    if (G_io_count >= STEP_CAP) { G_io_overflow = true; return; }
+    G_io[G_io_count++] = (io_measure_t){.sim_time_s=sim_time_s,.start_ns=start_ns,
+                                      .end_ns=end_ns,.result=result,.io=*io};
 }
 
 /* Called while the command queue mutex is held; IDs start at one. */
@@ -172,6 +190,21 @@ int gl_measure_flush_csv(const char *directory)
     }
     if(ferror(f)) { fclose(f); return -1; }
     if(fclose(f)!=0) return -1;
-    return atomic_load(&G_step_count)>STEP_CAP || atomic_load(&G_command_overflow) ||
+    snprintf(path,sizeof path,"%s/gateway_io.csv",directory);
+    f=fopen(path,"w");
+    if(!f) return -1;
+    fprintf(f,"sim_time_s,start_ns,end_ns,result,wait_ns,send_ns,receive_ns,bytes_sent,bytes_received,wait_calls,send_calls,receive_calls\n");
+    for(size_t i=0;i<G_io_count;++i) {
+        const io_measure_t *r=&G_io[i];
+        fprintf(f,"%.3f,%llu,%llu,%d,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu\n",
+                r->sim_time_s,(unsigned long long)r->start_ns,(unsigned long long)r->end_ns,r->result,
+                (unsigned long long)r->io.wait_ns,(unsigned long long)r->io.send_ns,
+                (unsigned long long)r->io.receive_ns,(unsigned long long)r->io.bytes_sent,
+                (unsigned long long)r->io.bytes_received,(unsigned long long)r->io.wait_calls,
+                (unsigned long long)r->io.send_calls,(unsigned long long)r->io.receive_calls);
+    }
+    if(ferror(f)) { fclose(f); return -1; }
+    if(fclose(f)!=0) return -1;
+    return G_io_overflow || atomic_load(&G_step_count)>STEP_CAP || atomic_load(&G_command_overflow) ||
            G_signal_count>SIGNAL_CAP ? -1 : 0;
 }

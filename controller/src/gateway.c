@@ -21,6 +21,8 @@
 static gl_traci_t *G_traci    = NULL;
 static double      G_sim_end  = 0.0;
 static double      G_next_sim = 0.0;
+static bool G_diagnose_io;
+void gl_gateway_diagnose_io(bool enabled) { G_diagnose_io = enabled; }
 static bool G_emergency_program[GL_NUM_INTERSECTIONS];
 static int G_phase[GL_NUM_INTERSECTIONS];
 static uint64_t G_control_generation[GL_NUM_INTERSECTIONS];
@@ -398,6 +400,7 @@ static int step_and_sense(gl_snapshot_t *snap, gl_rt_task_t *self)
     static traci_sub_int_t subs[TRACI_MAX_SUB_RESULTS];
     int n_subs = 0;
     struct timespec io_start, io_end;
+    if (G_diagnose_io) traci_begin_io_measurement(G_traci);
     clock_gettime(CLOCK_MONOTONIC, &io_start);
     int step_rc = traci_simulation_step_ex(G_traci, G_next_sim, subs,
                                            TRACI_MAX_SUB_RESULTS, &n_subs);
@@ -408,6 +411,12 @@ static int step_and_sense(gl_snapshot_t *snap, gl_rt_task_t *self)
     self->job_simstep_roundtrip_ns = (uint64_t)roundtrip_ns;
     measure.simstep_ns = (uint64_t)roundtrip_ns;
     measure.sim_time_s = G_next_sim;
+    if (G_diagnose_io) {
+        traci_io_measure_t io = traci_end_io_measurement(G_traci);
+        gl_measure_simstep_io(G_next_sim,
+            (uint64_t)io_start.tv_sec * 1000000000ULL + (uint64_t)io_start.tv_nsec,
+            (uint64_t)io_end.tv_sec * 1000000000ULL + (uint64_t)io_end.tv_nsec, step_rc, &io);
+    }
     if (step_rc < 0) {
         fprintf(stderr, "[gateway] SIMSTEP fallito (t=%.1f)\n", G_next_sim);
         return -1;

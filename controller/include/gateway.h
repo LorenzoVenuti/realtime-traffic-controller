@@ -18,6 +18,8 @@
  * partire emergency_we. sim_end_s <= 0 = nessun limite.
  * Ritorna 0 su successo. */
 int gl_gateway_init(gl_traci_t *traci, double sim_end_s);
+/* Configure before thread creation; optional socket timing diagnostics. */
+void gl_gateway_diagnose_io(bool enabled);
 
 /* Corpo del task (arg = gl_rt_task_t* di se stesso). */
 void *gl_gateway_task(void *arg);

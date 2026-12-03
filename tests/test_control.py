@@ -23,6 +23,7 @@ class ControlTests(unittest.TestCase):
             "data_checks": ["snapshot.c"],
             "signal_checks": ["signal_transition.c", "tl_config.c"],
             "emergency_core_checks": ["emergency_core.c", "tl_config.c"],
+            "io_evidence_checks": ["measurement.c"],
         }
         for name, sources in groups.items():
             subprocess.run(common + [str(ROOT / "tests" / (name + ".c"))]
@@ -71,6 +72,17 @@ class ControlTests(unittest.TestCase):
     def test_new_publication_does_not_hide_old_sample(self):
         subprocess.run([str(self.out / "data_checks")], check=True, timeout=3)
 
+    def test_failed_io_evidence_survives_csv_flush(self):
+        directory = self.out / 'io-evidence'
+        directory.mkdir()
+        subprocess.run([str(self.out/'io_evidence_checks'),str(directory)],check=True,timeout=3)
+        with (directory/'gateway_io.csv').open() as stream:
+            rows=list(csv.DictReader(stream))
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['result'],'-1')
+        self.assertEqual(rows[0]['wait_ns'],'60')
+        self.assertEqual(rows[0]['bytes_sent'],'14')
+
     def test_emergency_core_state_and_deadlines(self):
         subprocess.run([str(self.out / "emergency_core_checks")], check=True, timeout=3)
 
@@ -109,8 +121,29 @@ class ControlTests(unittest.TestCase):
     def test_critical_body_overrun_recovers_original_release(self): self.check_release("body")
     def test_critical_overload_fault_is_explicit(self): self.check_release("overload")
 
+    def test_sleep_failure_does_not_create_a_phantom_job(self):
+        path = self.out / "sleep_error.csv"
+        subprocess.run([str(self.out / "release_checks"), "sleep_error", str(path)],
+                       check=True, capture_output=True, text=True, timeout=3)
+        with path.open() as stream:
+            self.assertEqual(len(list(csv.DictReader(stream))), 1)
+
+    def test_sleep_entry_distinguishes_previous_tail_from_wake_delay(self):
+        self.check_release("late")
+        with (self.out / "late.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        delayed = rows[1]
+        self.assertLess(int(delayed["sleep_enter_ns"]), int(delayed["release_ns"]))
+        self.assertEqual(int(delayed["previous_end_ns"]), int(rows[0]["end_ns"]))
+        self.assertEqual(int(delayed["deadline_ns"]), 100000000)
+        self.assertEqual(int(delayed["period_ns"]), 50000000)
+        self.assertGreater(int(delayed["start_ns"]) - int(delayed["release_ns"]), 69000000)
+
     def test_strict_fifo_does_not_accept_ordinary_policy(self):
         subprocess.run([str(self.out / "timing_checks"), "strict"], check=True, timeout=3)
+
+    def test_worker_cpu_selection_rejects_unavailable_targets(self):
+        subprocess.run([str(self.out / "timing_checks"), "cpu"], check=True, timeout=3)
 
 
 if __name__ == "__main__":

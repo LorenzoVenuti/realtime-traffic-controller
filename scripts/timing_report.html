@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>GreenLight · Risultati dei test</title>
+<style>
+:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142c35;background:#f2f5f5;--muted:#52666e;--line:#dce5e6;--accent:#087c73;--blue:#2267bf;--amber:#b96809;--red:#b52940}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main{max-width:1180px;margin:auto;padding:40px 28px 64px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:24px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:var(--accent)}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;margin:8px 0 10px}p{line-height:1.55}.intro{max-width:690px;color:var(--muted);margin:0}.offline{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px 11px;white-space:nowrap}section,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:18px}h2{font-size:18px;margin:0 0 16px;letter-spacing:-.02em}h3{font-size:15px;margin:0 0 10px}.note{font-size:13px;color:var(--muted);margin:10px 0 0}.notice{background:#e8f1f0;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:13px 16px;font-size:13px;line-height:1.55}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th{font-size:11px;text-transform:uppercase;letter-spacing:.045em;color:var(--muted);white-space:nowrap;font-weight:650}th,td{padding:12px 10px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}td.num{text-align:right;font-variant-numeric:tabular-nums}tr.selected{background:#edf6f4}.badge{display:inline-block;font-size:11px;font-weight:750;border-radius:5px;padding:5px 8px;white-space:nowrap}.pass{background:#e0f3e8;color:#12643d}.fail{background:#fbe5e8;color:#a11d33}.incomplete,.unverified{background:#fff0d6;color:#80520e}.diagnostic{background:#e4edf9;color:#205493}.toolbar{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}.field{display:flex;flex-direction:column;gap:7px;min-width:190px;flex:1}label{font-size:12px;color:var(--muted);font-weight:650}select,button,a.button{font:inherit;border:1px solid #c6d4d7;border-radius:8px;background:white;padding:10px 12px;color:inherit;min-height:42px}select{width:100%}button,a.button{cursor:pointer;text-decoration:none;display:inline-block}button:hover,a.button:hover{background:#edf6f4}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #3279c5;outline-offset:3px}.text-button{border:0;background:transparent;padding:0;min-height:32px;text-decoration:underline;text-underline-offset:3px;color:var(--blue)}.statusline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}.statusline p{margin:0;font-size:13px;color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{padding:17px;border-radius:10px;background:#f6f8f8;border:1px solid var(--line)}.card .label{font-size:12px;color:var(--muted)}.value{font-size:28px;font-weight:720;letter-spacing:-.04em;margin-top:7px;font-variant-numeric:tabular-nums}.value small{font-size:13px;font-weight:450;letter-spacing:0}.danger{color:var(--red)}.chart-wrap{height:300px;position:relative;margin-top:18px}canvas{width:100%;height:100%;display:block}.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:12px;color:var(--muted);margin-top:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.split{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}.bar{height:28px;background:#e8edf0;border-radius:6px;overflow:hidden;display:flex;margin:14px 0}.bar span{display:block;min-width:1px}.facts{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px}.facts dt{color:var(--muted)}.facts dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}.subtle{background:#f6f8f8;border-radius:9px;padding:14px;font-size:13px;line-height:1.55}.footer{font-size:12px;color:var(--muted);margin-top:25px;line-height:1.7}ul{padding-left:20px;line-height:1.6}.checkrow{display:flex;gap:12px;align-items:center;padding:9px 0;font-size:13px}.checkrow+.checkrow{border-top:1px solid var(--line)}.empty{padding:22px 0;color:var(--muted);font-size:13px}#exception-detail{scroll-margin-top:20px}.mono{font-variant-numeric:tabular-nums}footer a{color:var(--blue)}@media(max-width:680px){main{padding:24px 14px 40px}header{display:block}.offline{display:inline-block;margin-top:16px}section,.panel{padding:17px}.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.chart-wrap{height:240px}th,td{padding:10px 8px}.value{font-size:25px}.field{min-width:100%}}
+</style>
+<main>
+<header><div><div class="eyebrow">GreenLight / validazione temporale</div><h1>Come stanno andando i test?</h1><p class="intro">Confronta le prove e scopri se il tempo si perde prima dell'avvio o durante il lavoro del task.</p></div><span class="offline">Report locale · nessuna connessione</span></header>
+<div class="notice"><strong>Il verde vale per la prova osservata.</strong> Una prova senza violazioni non dimostra da sola una garanzia hard real-time. Le sonde misurano la piattaforma; non certificano il comportamento dei semafori.</div>
+<section><h2>Confronto delle prove</h2><div class="scroll"><table><thead><tr><th>Prova</th><th>Esito</th><th>Durata</th><th>Miss</th><th>Saltate / annullate</th><th>Avvio peggiore</th></tr></thead><tbody id="runs"></tbody></table></div></section>
+<section><div class="toolbar"><div class="field"><label for="run">Prova da esplorare</label><select id="run"></select></div><div class="field"><label for="task">Task</label><select id="task"></select></div><div class="field"><label for="metric">Grafico</label><select id="metric"><option value="response">Risposta complessiva</option><option value="wake">Ritardo prima dell'avvio</option><option value="cpu">Tempo di CPU</option></select></div></div><div class="statusline"><span id="status" class="badge"></span><p id="reason"></p></div><div id="issues"></div><div class="cards" id="cards"></div><div class="chart-wrap"><canvas id="chart" role="img" aria-label="Massimi temporali lungo la prova. I valori esatti sono nelle tabelle sottostanti."></canvas></div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i><span id="series-label">Massimo per intervallo</span></span><span id="deadline-label"><i class="dot" style="background:var(--red)"></i>Deadline</span></div><p class="note">Il grafico conserva il massimo di ogni intervallo: i picchi non vengono sostituiti con una media.</p><p class="note" id="typical"></p></section>
+<section id="exception-detail"><h2 id="detail-title">Il job più lento, spiegato</h2><div class="split"><div><p id="job-label" class="note"></p><div class="bar" id="breakdown"></div><div class="legend"><span><i class="dot" style="background:var(--blue)"></i>Attesa prima dell'avvio</span><span><i class="dot" style="background:var(--amber)"></i>Tempo dopo l'avvio</span></div><p class="subtle" id="explanation"></p></div><dl class="facts" id="facts"></dl></div></section>
+<section><h2>Attivazioni da controllare</h2><p class="note" id="exceptions-note"></p><div class="scroll"><table><thead><tr><th>Job</th><th>Istante</th><th>Avvio in ritardo</th><th>Dopo avvio</th><th>Risposta</th><th>Miss</th><th>Saltate / annullate</th></tr></thead><tbody id="exceptions"></tbody></table></div><button id="more" hidden>Mostra altre attivazioni</button></section>
+<section id="checks-section" hidden><h2>Controlli del software</h2><div id="checks"></div></section>
+<details class="panel"><summary>Ambiente e significato dei numeri</summary><p class="note">La risposta è il tempo tra la release prevista e la fine registrata. Il tempo dopo l'avvio comprende CPU, preemption e attese: non è tutto tempo di calcolo. Le release saltate e annullate restano separate. La sonda usa 100 ms solo come riferimento per il risveglio.</p><p class="note" id="environment"></p><p class="note" id="contract-source"></p><p><a id="raw" class="button">Apri CSV originale</a></p></details>
+<footer class="footer">Dati originali elaborati localmente. Nessun servizio esterno, nessuna libreria da scaricare. Mancanze o incoerenze nei dati impediscono l'esito verde.</footer>
+</main>
+<script id="report-data" type="application/json">__REPORT_DATA__</script>
+<script>
+'use strict';
+const report=JSON.parse(document.getElementById('report-data').textContent);
+const $=id=>document.getElementById(id);
+const states={pass:'SUPERATA',fail:'NON SUPERATA',incomplete:'DATI INCOMPLETI',unverified:'DA VERIFICARE',diagnostic:'SONDA'};
+const names={emergency_handler:'Emergenze',watchdog:'Watchdog',traci_gateway:'Gateway TraCI',phase_planner:'Traffico ordinario',probe_wakeup:'Sonda di risveglio'};
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ms=value=>value==null?'Non misurato':Number(value).toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:3})+' ms';
+const seconds=value=>Number(value||0).toLocaleString('it-IT',{maximumFractionDigits:1})+' s';
+let runIndex=report.runs.reduce((selected,run,index)=>run.kind==='controller'?index:selected,0),taskIndex=0,limit=30;
+function current(){return report.runs[runIndex]}
+function task(){return current().tasks[taskIndex]}
+function totals(run,key){return run.tasks.reduce((n,t)=>n+(t[key]||0),0)}
+function option(value,text){const o=document.createElement('option');o.value=value;o.textContent=text;return o}
+report.runs.forEach((r,i)=>$('run').append(option(i,r.label)));
+$('run').value=runIndex;
+function overview(){
+ $('runs').innerHTML=report.runs.map((r,i)=>`<tr class="${i===runIndex?'selected':''}"><td><button class="text-button" data-run="${i}">${esc(r.label)}</button></td><td><span class="badge ${r.state}">${states[r.state]}</span></td><td>${seconds(r.duration_s)}</td><td>${r.kind==='probe'?'—':totals(r,'misses')}</td><td>${r.kind==='probe'?'—':totals(r,'skips')+' / '+totals(r,'cancelled')}</td><td>${r.tasks.length?ms(Math.max(...r.tasks.map(t=>t.max_wake))):'—'}</td></tr>`).join('');
+ $('runs').querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{runIndex=+b.dataset.run;$('run').value=runIndex;selectRun()});
+}
+function selectRun(){
+ taskIndex=Math.max(0,current().tasks.findIndex(t=>t.misses||t.skips||t.cancelled));limit=30;$('task').replaceChildren();current().tasks.forEach((t,i)=>$('task').append(option(i,names[t.name]||t.name)));$('task').value=taskIndex;render();
+}
+function render(){
+ const r=current(),t=task(),probe=r.kind==='probe';overview();
+ $('metric').options[0].disabled=probe;$('metric').options[2].disabled=probe;if(probe)$('metric').value='wake';
+ $('status').className='badge '+r.state;$('status').textContent=states[r.state];$('reason').textContent=r.reason||'Evidenza non disponibile';
+ $('issues').innerHTML=r.issues.length?'<ul>'+r.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
+ $('cards').innerHTML=t?[
+  ['Attivazioni registrate',t.jobs.toLocaleString('it-IT'),false],
+  [probe?'Risvegli oltre 100 ms':'Deadline mancate',probe?t.reference_overruns:t.misses,probe?t.reference_overruns>0:t.misses>0],
+  ['Avvio peggiore',ms(t.max_wake),t.max_wake>(t.deadline||100)],
+  [probe?'Ingresso nella sleep già tardi':'Release saltate / annullate',probe?t.late_sleep_entries:t.skips+' / '+t.cancelled,probe?t.late_sleep_entries>0:t.skips+t.cancelled>0]
+ ].map(([label,value,danger])=>`<div class="card"><div class="label">${label}</div><div class="value ${danger?'danger':''}">${String(value).replace(/ ms$/,'<small> ms</small>')}</div></div>`).join(''):'<p class="empty">Nessun dato ancora disponibile.</p>';
+ $('environment').textContent=[r.metadata.kernel||'Kernel non registrato',r.metadata.cpu!=null?'vCPU '+r.metadata.cpu:null,r.metadata.time_scale!=null?'time scale '+r.metadata.time_scale:null,r.metadata.background_load?'Carico artificiale a priorità bassa sulla stessa vCPU':null].filter(Boolean).join(' · ');
+ $('contract-source').textContent=r.legacy_contract?'Questa prova storica usa il contratto v0.2.0. Ingresso nella sleep non registrato: la relativa misura resta sconosciuta.':'Periodi e deadline provengono dai record della prova, quando disponibili.';
+ $('raw').href=r.csv||r.source;
+ $('typical').textContent=t?(probe?'Il 99% dei risvegli ha un ritardo entro '+ms(t.p99_response)+'.':'Il 99% dei job risponde entro '+ms(t.p99_response)+'. CPU massima osservata: '+ms(t.max_cpu)+'; non è un limite WCET dimostrato.') : '';
+ $('series-label').textContent=probe?'Ritardo di risveglio, massimo per intervallo':'Massimo per intervallo';
+ $('deadline-label').lastChild.textContent=probe?' Riferimento 100 ms':' Deadline';
+ renderExceptions();if(t)detail(t.worst);else{$('detail-title').textContent='Dettaglio non disponibile';$('job-label').textContent='';$('facts').replaceChildren();$('explanation').textContent='Attendere il completamento della prova o verificare i file mancanti.';$('breakdown').replaceChildren()}
+ draw();
+}
+function detail(row){
+ const t=task(),probe=current().kind==='probe';if(!t)return;
+ $('detail-title').textContent=probe?'Il risveglio più lento, spiegato':'Il job selezionato, spiegato';
+ $('job-label').textContent=(names[t.name]||t.name)+' · job '+row.job+' · '+seconds(row.t)+' dall’inizio';
+ const total=Math.max(row.response,.000001),width=Math.min(100,Math.max(0,row.wake/total*100));
+ $('breakdown').innerHTML=`<span style="width:${width}%;background:var(--blue)"></span><span style="width:${100-width}%;background:var(--amber)"></span>`;
+ let explanation=probe?'La sonda misura solo il ritardo del risveglio: non comprende una decisione o un comando ai semafori.':row.deadline!=null&&row.wake>row.deadline?'Il job era già oltre la deadline quando è iniziato. Ridurre il suo calcolo non basterebbe a recuperare questa attivazione.':row.miss?'La deadline viene superata dopo l’avvio. Il tempo trascorso può comprendere calcolo, attese e preemption.':'Questa attivazione rispetta la deadline registrata.';
+ if(row.sleep_entry_late===null)explanation+=' Il timestamp pre-sleep non è disponibile per questa attivazione.';
+ else if(row.sleep_entry_late>0)explanation+=' La chiamata di sleep è stata raggiunta a release già trascorsa.';
+ else explanation+=' Il timestamp prima della sleep è puntuale; per verificare l’armamento effettivo serve la traccia del kernel.';
+ $('explanation').textContent=explanation;
+ const facts=[['Attesa prima dell’avvio',ms(row.wake)],['Tempo dopo l’avvio',probe?'Non applicabile':ms(row.elapsed)],['CPU consumata',probe?'Non misurata':ms(row.cpu)],['Risposta complessiva',probe?'Non applicabile':ms(row.response)],['Deadline',probe?'Riferimento: 100 ms':ms(row.deadline)],['Fine job → pre-sleep',ms(row.tail)],[row.sleep_margin==null?'Pre-sleep rispetto alla release':row.sleep_margin>=0?'Pre-sleep prima della release':'Pre-sleep dopo la release',ms(row.sleep_margin==null?null:Math.abs(row.sleep_margin))]];
+ if(t.name==='traci_gateway')facts.push(['Chiamata SIMSTEP, già inclusa',ms(row.simstep)]);
+ if(row.io){facts.push(['Attesa disponibilità socket',ms(row.io.wait)],['Invio al socket',ms(row.io.send)],['Ricezione dal socket',ms(row.io.receive)],['Fuori dalle chiamate I/O',ms(row.io.other)],['Byte inviati / ricevuti',row.io.bytes_sent+' / '+row.io.bytes_received],['Esito SIMSTEP',row.io.result===0?'OK':'Errore ('+row.io.result+')']);$('explanation').textContent+=' Le componenti di SIMSTEP sono già incluse nel tempo dopo l’avvio; comprendono eventuali interruzioni durante le chiamate. Il tempo fuori dalle chiamate I/O include anche parsing e preemption.'}
+ const traced=(current().trace?.activations||[]).find(item=>item.task===t.name&&item.job===row.job);
+ if(traced){facts.push(['Timer armato prima della release',ms(traced.timer_armed_before_release_ms)],['Ritardo del callback del timer',ms(traced.timer_delay_ms)],['Attesa tra runnable e CPU',ms(traced.runnable_to_switch_ms)],['Dalla CPU al timestamp di avvio',ms(traced.switch_to_start_ms)]);if(traced.classification==='timer_delivery')$('explanation').textContent+=' La traccia conferma l’armamento e colloca il ritardo soprattutto nella consegna del timer al guest; la causa fisica richiede ancora verifica.';if(traced.classification==='trace_incomplete')$('explanation').textContent+=' La traccia contiene eventi persi: l’attribuzione resta incompleta.'}
+ $('facts').innerHTML=facts.map(([key,value])=>'<dt>'+key+'</dt><dd>'+value+'</dd>').join('');
+ if(traced?.classification==='trace_outside_coverage')$('explanation').textContent+=' Questa attivazione cade fuori dall’intervallo coperto dalla cattura: la causa del ritardo resta sconosciuta.';
+}
+function renderExceptions(){
+ const t=task(),probe=current().kind==='probe',rows=t?t.exceptions:[];
+ $('exceptions-note').textContent=!t?'Nessuna attivazione disponibile: prova non conclusa o dati mancanti.':rows.length?`${rows.length} attivazioni da controllare; ordinate dalla risposta più lunga. Visualizzate ${Math.min(limit,rows.length)}.`:probe?'Nessun risveglio oltre il riferimento di 100 ms o timestamp pre-sleep tardivo.':'Nessun miss, salto o annullamento registrato per questo task.';
+ $('exceptions').innerHTML=rows.slice(0,limit).map((r,i)=>`<tr><td><button class="text-button" data-row="${i}">${r.job}</button></td><td>${seconds(r.t)}</td><td>${ms(r.wake)}</td><td>${probe?'—':ms(r.elapsed)}</td><td>${probe?'—':ms(r.response)}</td><td>${probe?'—':r.miss}</td><td>${probe?'—':r.skips+' / '+r.cancelled}</td></tr>`).join('');
+ $('exceptions').querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{detail(rows[+b.dataset.row]);$('exception-detail').scrollIntoView({behavior:'auto',block:'start'})});$('more').hidden=rows.length<=limit;
+}
+function draw(){
+ const canvas=$('chart'),rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
+ canvas.width=rect.width*ratio;canvas.height=rect.height*ratio;const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+ const w=rect.width,h=rect.height,left=62,right=18,top=20,bottom=35,t=task();ctx.clearRect(0,0,w,h);if(!t||!t.series.length){$('deadline-label').style.visibility='hidden';return}
+ const metric=current().kind==='probe'?'wake':$('metric').value,ref=current().kind==='probe'?100:t.deadline;
+ const points=t.series.filter(p=>typeof p[metric]==='number'&&Number.isFinite(p[metric]));
+ if(!points.length){ctx.fillStyle='#52666e';ctx.font='14px system-ui';ctx.fillText('Misura non disponibile',left,top+30);$('deadline-label').style.visibility='hidden';return}
+ const bound=metric==='cpu'?null:ref,maximum=Math.max(.01,...points.map(p=>p[metric]),bound||0)*1.15,duration=Math.max(.001,current().duration_s||t.series.at(-1).t);
+ const x=v=>left+v/duration*(w-left-right),y=v=>h-bottom-v/maximum*(h-top-bottom);
+ ctx.font='11px system-ui';ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let i=0;i<=4;i++){const value=maximum*i/4,at=y(value);ctx.strokeStyle='#e3eaec';ctx.beginPath();ctx.moveTo(left,at);ctx.lineTo(w-right,at);ctx.stroke();ctx.fillStyle='#52666e';ctx.fillText(value.toLocaleString('it-IT',{maximumFractionDigits:2})+' ms',left-8,at)}
+ ctx.textAlign='center';for(let i=0;i<=4;i++){const value=duration*i/4;ctx.fillText(Math.round(value)+' s',x(value),h-12)}
+ if(bound!=null){ctx.strokeStyle='#b52940';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,y(bound));ctx.lineTo(w-right,y(bound));ctx.stroke();ctx.setLineDash([])}
+ ctx.strokeStyle='#2267bf';ctx.lineWidth=1.6;ctx.beginPath();points.forEach((p,i)=>{if(i)ctx.lineTo(x(p.t),y(p[metric]));else ctx.moveTo(x(p.t),y(p[metric]))});ctx.stroke();
+ $('deadline-label').style.visibility=bound==null?'hidden':'visible';
+}
+$('run').onchange=()=>{runIndex=+$('run').value;selectRun()};$('task').onchange=()=>{taskIndex=+$('task').value;limit=30;render()};$('metric').onchange=draw;$('more').onclick=()=>{limit+=100;renderExceptions()};
+if(Object.keys(report.checks).length){$('checks-section').hidden=false;$('checks').innerHTML=Object.entries(report.checks).map(([label,value])=>{const result=value||{},diagnostic=result.state==='diagnostic';return `<div class="checkrow"><span class="badge ${diagnostic?'diagnostic':result.passed===true?'pass':result.passed===false?'fail':'incomplete'}">${diagnostic?'MISURA':result.passed===true?'SUPERATO':result.passed===false?'NON SUPERATO':'NON ESEGUITO'}</span><span>${esc(label)}${result.detail?' · '+esc(result.detail):''}</span></div>`}).join('')}
+new ResizeObserver(draw).observe($('chart'));selectRun();
+</script>
+</html>

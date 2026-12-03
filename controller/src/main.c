@@ -54,6 +54,8 @@ static void usage(const char *argv0)
         "uso: %s [--time-scale f] [--sim-end s] [--log-dir path] [--freeze-task nome@s]\n"
         "  --traci-port n   TraCI TCP port (default 8813)\n"
         "  --require-fifo   fail startup unless every thread uses SCHED_FIFO\n"
+        "  --rt-cpu n       Linux worker CPU; strict mode verifies actual affinity\n"
+        "  --diagnose-io    record optional SIMSTEP socket timing breakdown\n"
         "  --time-scale f   scala dei periodi RT (default 1.0; <1 = piu' veloce,\n"
         "                   solo per test funzionali)\n"
         "  --sim-end s      termina al tempo simulato s (default: fino a fine SUMO)\n"
@@ -72,6 +74,16 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--require-fifo") == 0) {
             gl_rt_require_fifo(true);
+        } else if (strcmp(argv[i], "--diagnose-io") == 0) {
+            gl_gateway_diagnose_io(true);
+        } else if (strcmp(argv[i], "--rt-cpu") == 0 && i+1<argc) {
+            char *end = NULL;
+            const char *value_text=argv[++i];
+            long value=strtol(value_text,&end,10);
+            if (end==value_text || *end || value<0 || value>65535 || gl_rt_set_cpu((int)value)!=0) {
+                fprintf(stderr,"[greenlight_rt] requested worker CPU is unavailable\n");
+                return 1;
+            }
         } else if (strcmp(argv[i], "--traci-port") == 0 && i + 1 < argc) {
             char *end = NULL;
             long value = strtol(argv[++i], &end, 10);

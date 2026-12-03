@@ -1,0 +1,277 @@
+{
+  "completed": true,
+  "passed": true,
+  "functional_only": true,
+  "controlled_timing_run_performed": false,
+  "baseline": {
+    "label": "baseline",
+    "purpose": "Functional traffic comparison only; not timing acceptance",
+    "time_scale": 0.03,
+    "seed": 123,
+    "duration_sim_s": 3600,
+    "expected_arrivals": 1224,
+    "binary_sha256": "cc399a8f036ec8e4cf69a95162980b2aada02a552cbb3ce43b4470be8ebc01cb",
+    "run": {
+      "contract": {
+        "critical_requests": 72,
+        "confirmed_transitions": 72,
+        "signal_records": 130,
+        "max_origin_to_final_ms": 140.196,
+        "max_origin_to_final_sim_s": 4.0
+      },
+      "mode": "convoy",
+      "exit": 0,
+      "elapsed_s": 109.177,
+      "confirmed_all_red": 0,
+      "confirmed_emergency": 36,
+      "jobs": 169708,
+      "arrivals": 1119
+    },
+    "arrivals": 1119,
+    "south_arrivals": 255,
+    "south_max_insertion_delay_s": 1199.0,
+    "south_max_travel_time_s": 557.0,
+    "priority_arrivals": 24,
+    "all_arrivals_passed": false,
+    "final_sumo_state": {
+      "time": "3600.00",
+      "loaded": "1224",
+      "inserted": "1138",
+      "running": "19",
+      "waiting": "86",
+      "ended": "1119",
+      "arrived": "1119",
+      "collisions": "0",
+      "teleports": "0",
+      "halting": "13",
+      "stopped": "0",
+      "meanWaitingTime": "124.78",
+      "meanTravelTime": "104.14",
+      "meanSpeed": "1.75",
+      "meanSpeedRelative": "0.13",
+      "duration": "0"
+    },
+    "convoy_passed": false,
+    "convoy_error": "(1119, 1224)",
+    "passed": false
+  },
+  "corrected": {
+    "label": "corrected",
+    "purpose": "Functional traffic comparison only; not timing acceptance",
+    "time_scale": 0.03,
+    "seed": 123,
+    "duration_sim_s": 3600,
+    "expected_arrivals": 1224,
+    "binary_sha256": "503587d6a70f93cfe4effc031dd6e766d504ddfe1ce3f7e8adabf1ffdaa5f452",
+    "run": {
+      "contract": {
+        "critical_requests": 72,
+        "confirmed_transitions": 72,
+        "signal_records": 134,
+        "max_origin_to_final_ms": 162.191,
+        "max_origin_to_final_sim_s": 4.0
+      },
+      "mode": "convoy",
+      "exit": 0,
+      "elapsed_s": 109.344,
+      "confirmed_all_red": 0,
+      "confirmed_emergency": 36,
+      "jobs": 169742,
+      "arrivals": 1224
+    },
+    "arrivals": 1224,
+    "south_arrivals": 360,
+    "south_max_insertion_delay_s": 2.5,
+    "south_max_travel_time_s": 142.8,
+    "priority_arrivals": 24,
+    "all_arrivals_passed": true,
+    "final_sumo_state": {
+      "time": "3600.00",
+      "loaded": "1224",
+      "inserted": "1224",
+      "running": "0",
+      "waiting": "0",
+      "ended": "1224",
+      "arrived": "1224",
+      "collisions": "0",
+      "teleports": "0",
+      "halting": "0",
+      "stopped": "0",
+      "meanWaitingTime": "0.50",
+      "meanTravelTime": "62.39",
+      "meanSpeed": "-1.00",
+      "meanSpeedRelative": "-1.00",
+      "duration": "0"
+    },
+    "convoy": {
+      "priority_arrivals": 24,
+      "all_arrivals": 1224,
+      "restorations_after_both_clear": 36,
+      "observed_departures_s": {
+        "ambulance_0_a": 60.0,
+        "priority_0_b": 67.6,
+        "ambulance_1_a": 360.0,
+        "priority_1_b": 370.0,
+        "ambulance_2_a": 660.0,
+        "priority_2_b": 667.7,
+        "ambulance_3_a": 960.0,
+        "priority_3_b": 970.0,
+        "ambulance_4_a": 1260.0,
+        "priority_4_b": 1267.6,
+        "ambulance_5_a": 1560.0,
+        "priority_5_b": 1570.0,
+        "ambulance_6_a": 1860.0,
+        "priority_6_b": 1867.7,
+        "ambulance_7_a": 2160.0,
+        "priority_7_b": 2170.0,
+        "ambulance_8_a": 2460.0,
+        "priority_8_b": 2467.7,
+        "ambulance_9_a": 2760.0,
+        "priority_9_b": 2770.0,
+        "ambulance_10_a": 3060.0,
+        "priority_10_b": 3065.0,
+        "ambulance_11_a": 3360.0,
+        "priority_11_b": 3370.0
+      },
+      "crossings_s": {
+        "ambulance_0_a": {
+          "0": 70.7,
+          "1": 81.2,
+          "2": 87.8
+        },
+        "priority_0_b": {
+          "0": 78.4,
+          "1": 84.1,
+          "2": 89.9
+        },
+        "ambulance_1_a": {
+          "0": 370.7,
+          "1": 379.8,
+          "2": 386.2
+        },
+        "priority_1_b": {
+          "0": 380.7,
+          "1": 387.3,
+          "2": 395.7
+        },
+        "ambulance_2_a": {
+          "0": 670.7,
+          "1": 679.8,
+          "2": 686.1
+        },
+        "priority_2_b": {
+          "0": 678.5,
+          "1": 686.5,
+          "2": 692.9
+        },
+        "ambulance_3_a": {
+          "0": 976.1,
+          "1": 991.5,
+          "2": 1008.4
+        },
+        "priority_3_b": {
+          "0": 981.7,
+          "1": 996.2,
+          "2": 1010.3
+        },
+        "ambulance_4_a": {
+          "0": 1270.7,
+          "1": 1279.8,
+          "2": 1286.7
+        },
+        "priority_4_b": {
+          "0": 1278.4,
+          "1": 1286.4,
+          "2": 1293.0
+        },
+        "ambulance_5_a": {
+          "0": 1570.7,
+          "1": 1581.2,
+          "2": 1587.8
+        },
+        "priority_5_b": {
+          "0": 1580.7,
+          "1": 1586.5,
+          "2": 1592.2
+        },
+        "ambulance_6_a": {
+          "0": 1870.7,
+          "1": 1881.2,
+          "2": 1887.8
+        },
+        "priority_6_b": {
+          "0": 1878.5,
+          "1": 1884.2,
+          "2": 1890.0
+        },
+        "ambulance_7_a": {
+          "0": 2176.1,
+          "1": 2187.8,
+          "2": 2197.0
+        },
+        "priority_7_b": {
+          "0": 2181.7,
+          "1": 2194.3,
+          "2": 2203.6
+        },
+        "ambulance_8_a": {
+          "0": 2470.7,
+          "1": 2486.3,
+          "2": 2495.6
+        },
+        "priority_8_b": {
+          "0": 2478.5,
+          "1": 2488.3,
+          "2": 2496.0
+        },
+        "ambulance_9_a": {
+          "0": 2776.1,
+          "1": 2787.5,
+          "2": 2793.7
+        },
+        "priority_9_b": {
+          "0": 2781.8,
+          "1": 2794.3,
+          "2": 2800.7
+        },
+        "ambulance_10_a": {
+          "0": 3070.7,
+          "1": 3086.4,
+          "2": 3099.3
+        },
+        "priority_10_b": {
+          "0": 3075.8,
+          "1": 3085.3,
+          "2": 3097.3
+        },
+        "ambulance_11_a": {
+          "0": 3376.1,
+          "1": 3387.9,
+          "2": 3395.4
+        },
+        "priority_11_b": {
+          "0": 3380.7,
+          "1": 3387.4,
+          "2": 3397.9
+        }
+      },
+      "contract": {
+        "critical_requests": 72,
+        "confirmed_transitions": 72,
+        "signal_records": 134,
+        "max_origin_to_final_ms": 162.191,
+        "max_origin_to_final_sim_s": 4.0
+      }
+    },
+    "convoy_passed": true,
+    "passed": true
+  },
+  "unit_tests_passed": true,
+  "regression_cases": 8,
+  "convoy_cases": 3,
+  "routes_sha256": "ce8fffa0bf7225d8799afb484b88f79f24be15715e49960a3147fcb709110c2e",
+  "case_observer_sha256": "d4bb8bb6a47823bf84d8c40b7acd5ab9a76bf28eecf8bcd899b7b82ae01d2a61",
+  "before_config_sha256": "038ac1d07de3e05d128d753f67e4bed587f85aa12bb05f3b51efc5f29300c267",
+  "after_config_sha256": "67decfffaaa05b2b6e9307cb86f07e2b5309d31e969769f2b0b4806a8752d670",
+  "sumo_version": "Eclipse SUMO sumo Version 1.18.0"
+}

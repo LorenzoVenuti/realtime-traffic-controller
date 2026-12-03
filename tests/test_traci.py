@@ -43,6 +43,12 @@ class Result(ctypes.Structure):
                 ("value", ctypes.c_int)]
 
 
+class IOMeasure(ctypes.Structure):
+    _fields_ = [("enabled", ctypes.c_bool)] + [(name, ctypes.c_uint64) for name in (
+        'wait_ns', 'send_ns', 'receive_ns', 'bytes_sent', 'bytes_received',
+        'wait_calls', 'send_calls', 'receive_calls')]
+
+
 @contextlib.contextmanager
 def peer(reply=None, drip=False, repeat=1, delay=0):
     stopped = threading.Event()
@@ -111,6 +117,9 @@ class TraCITests(unittest.TestCase):
         cls.lib.traci_connect_retry.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_double]
         cls.lib.traci_connect_retry.restype = ctypes.c_void_p
         cls.lib.traci_close.argtypes = [ctypes.c_void_p]
+        cls.lib.traci_begin_io_measurement.argtypes = [ctypes.c_void_p]
+        cls.lib.traci_end_io_measurement.argtypes = [ctypes.c_void_p]
+        cls.lib.traci_end_io_measurement.restype = IOMeasure
         cls.lib.traci_simulation_step_ex.argtypes = [ctypes.c_void_p, ctypes.c_double,
                                                     ctypes.POINTER(Result), ctypes.c_int,
                                                     ctypes.POINTER(ctypes.c_int)]
@@ -247,6 +256,62 @@ class TraCITests(unittest.TestCase):
                 self.assertEqual(self.lib.traci_get_tl_state(connection, b"light", value, 32), 0)
                 self.assertEqual(self.lib.traci_get_tl_state(connection, b"light", value, 32), -1)
                 self.assertLess(time.monotonic() - started, 0.2)
+            finally:
+                self.lib.traci_close(connection)
+
+
+    def test_io_profile_distinguishes_delayed_reply_from_transfer(self):
+        reply = status(2) + integer(0)
+        with peer(reply, delay=.04) as port:
+            connection = self.lib.traci_connect_retry(b'127.0.0.1', port, .5)
+            self.assertTrue(connection)
+            try:
+                self.lib.traci_set_timeout_ms(connection, 500)
+                self.lib.traci_begin_io_measurement(connection)
+                rows = (Result * 48)(); count = ctypes.c_int()
+                started = time.monotonic_ns()
+                self.assertEqual(self.lib.traci_simulation_step_ex(connection,.1,rows,48,ctypes.byref(count)),0)
+                elapsed = time.monotonic_ns()-started
+                io = self.lib.traci_end_io_measurement(connection)
+                self.assertTrue(io.enabled)
+                self.assertEqual((io.bytes_sent,io.bytes_received),(14,len(reply)+4))
+                self.assertGreater(io.wait_ns,15000000)
+                self.assertLessEqual(io.wait_ns+io.send_ns+io.receive_ns,elapsed+1000000)
+                self.assertGreaterEqual(io.wait_calls,io.send_calls+io.receive_calls)
+            finally:
+                self.lib.traci_close(connection)
+
+    def test_disabled_io_profile_is_unmeasured(self):
+        with self.connected(status(2)+integer(0)) as connection:
+            rows = (Result * 48)(); count = ctypes.c_int()
+            self.assertEqual(self.lib.traci_simulation_step_ex(connection,.1,rows,48,ctypes.byref(count)),0)
+            io = self.lib.traci_end_io_measurement(connection)
+            self.assertFalse(io.enabled)
+            self.assertEqual(io.wait_ns+io.send_ns+io.receive_ns,0)
+
+    def test_failed_exchange_retains_its_wait_measurement(self):
+        with self.connected() as connection:
+            self.lib.traci_begin_io_measurement(connection)
+            rows = (Result * 48)(); count = ctypes.c_int()
+            self.assertEqual(self.lib.traci_simulation_step_ex(connection,.1,rows,48,ctypes.byref(count)),-1)
+            io = self.lib.traci_end_io_measurement(connection)
+            self.assertTrue(io.enabled)
+            self.assertGreater(io.wait_ns,30000000)
+            self.assertEqual((io.bytes_sent,io.bytes_received),(14,0))
+
+    def test_io_profiles_reset_between_exchanges(self):
+        reply = status(2)+integer(0)
+        with peer(reply,repeat=2) as port:
+            connection = self.lib.traci_connect_retry(b'127.0.0.1',port,.5)
+            self.assertTrue(connection)
+            try:
+                for _ in range(2):
+                    self.lib.traci_begin_io_measurement(connection)
+                    rows=(Result*48)();count=ctypes.c_int()
+                    self.assertEqual(self.lib.traci_simulation_step_ex(connection,.1,rows,48,ctypes.byref(count)),0)
+                    io=self.lib.traci_end_io_measurement(connection)
+                    self.assertEqual((io.bytes_sent,io.bytes_received),(14,len(reply)+4))
+                    self.assertFalse(self.lib.traci_end_io_measurement(connection).enabled)
             finally:
                 self.lib.traci_close(connection)
 

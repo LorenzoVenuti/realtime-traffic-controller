@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <sched.h>
 #include "rt_task.h"
 #include "logbuf.h"
 
@@ -16,6 +17,16 @@ static void *unused_entry(void *argument) { return argument; }
 int main(int argc, char **argv)
 {
     assert(argc == 2);
+    if (!strcmp(argv[1],"cpu")) {
+        assert(gl_rt_set_cpu(-1)==-1 && gl_rt_set_cpu(65535)==-1);
+#ifdef __linux__
+        int current_cpu=sched_getcpu();
+        assert(current_cpu>=0 && gl_rt_set_cpu(current_cpu)==0);
+#else
+        assert(gl_rt_set_cpu(0)==-1);
+#endif
+        return 0;
+    }
     if (!strcmp(argv[1], "strict")) {
         gl_rt_require_fifo(true);
         gl_rt_task_t invalid_policy = { .name = "strict", .period_ns = 1000000,

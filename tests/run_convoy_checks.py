@@ -116,6 +116,7 @@ def main():
     parser.add_argument("--time-scale", type=float, default=0.03)
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--cases", nargs="+", default=["police_5s", "ambulance_10s", "long"])
+    parser.add_argument("--diagnose-io", action="store_true", help="Record optional SIMSTEP socket timing")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -131,6 +132,7 @@ def main():
                 "binary_sha256": hashlib.sha256(args.binary.read_bytes()).hexdigest(),
                 "sumo": subprocess.check_output(["sumo","--version"],text=True).splitlines()[0],
                 "purpose": "Convoy functional observations; no hard-real-time proof"}
+    metadata["io_diagnostics"] = args.diagnose_io
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     summaries = []
     for name in args.cases:
@@ -139,7 +141,8 @@ def main():
         write_routes(routes, pairs, count, spacing)
         ids = [identity for pair in pairs for identity, _, _ in pair]
         summary = case(args.binary.resolve(), output / name, "convoy", args.time_scale,
-                       duration, routes, ids, args.seed)
+                       duration, routes, ids, args.seed,
+                       controller_args=["--diagnose-io"] if args.diagnose_io else [])
         summary["case"] = name
         summary["convoy"] = verify(output / name, pairs, count + len(ids))
         if args.time_scale == 1:

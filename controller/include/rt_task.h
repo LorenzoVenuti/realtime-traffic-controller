@@ -53,6 +53,13 @@ typedef struct {
     /* Age of the copied snapshot when a decision job reads it. */
     uint64_t        job_snapshot_age_ns;
     uint64_t        job_sample_age_ns;
+    /* Userspace timestamp immediately before the absolute sleep call. This is
+     * not the kernel timer-arm timestamp. Zero for bootstrap.
+     * previous_end includes the previous record preparation, but precedes its
+     * counter/commit tail. Their gap exposes that previously unmeasured tail. */
+    uint64_t        job_sleep_enter_ns;
+    uint64_t        job_previous_end_ns;
+    uint64_t        last_job_end_ns;
     unsigned long   job_seq;
     bool job_open;
 
@@ -77,6 +84,9 @@ void gl_rt_task_start(gl_rt_task_t *t);
 void gl_rt_task_sleep_until_next_period(gl_rt_task_t *t);
 void gl_rt_task_finish(gl_rt_task_t *t);
 void gl_rt_require_fifo(bool required);
+/* Configure the common worker CPU before creating any thread. Linux only;
+ * unavailable CPUs fail explicitly instead of silently changing the model. */
+int gl_rt_set_cpu(int cpu);
 /* Registered before thread creation; called outside all metadata mutexes. */
 void gl_rt_set_fault_handler(void (*handler)(const char *));
 

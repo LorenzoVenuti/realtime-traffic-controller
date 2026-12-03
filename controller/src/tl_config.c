@@ -17,13 +17,12 @@ const char *const GL_TL_IDS[GL_NUM_INTERSECTIONS] = {
 const char *const GL_DIR_NAMES[GL_DIR_COUNT] = { "W", "E", "N", "S" };
 
 static const gl_tl_config_t G_tl_cfg[GL_NUM_INTERSECTIONS] = {
-    /* incrocio1: 3 bracci W, E, S
-     *   phase0 "GGggrrrrGGGg" -> W + S green
-     *   phase2 "rrrrGGGgGrrr" -> E green */
+    /* Junction 1: phase 0 serves west/east; phase 2 serves south.
+     * An always-green right turn does not define the main queue group. */
     [0] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_S]=true },
-        .dirs_phase0  = { GL_DIR_W, GL_DIR_S }, .n_dirs_phase0 = 2,
-        .dirs_phase2  = { GL_DIR_E },           .n_dirs_phase2 = 1,
+        .dirs_phase0  = { GL_DIR_W, GL_DIR_E }, .n_dirs_phase0 = 2,
+        .dirs_phase2  = { GL_DIR_S },           .n_dirs_phase2 = 1,
     },
     /* incrocio2: 3 bracci W, E, N */
     [1] = {
@@ -31,11 +30,11 @@ static const gl_tl_config_t G_tl_cfg[GL_NUM_INTERSECTIONS] = {
         .dirs_phase0  = { GL_DIR_W, GL_DIR_E }, .n_dirs_phase0 = 2,
         .dirs_phase2  = { GL_DIR_N },           .n_dirs_phase2 = 1,
     },
-    /* incrocio3: 3 bracci W, E, S (specchio di incrocio1) */
+    /* Junction 3 uses the same main service groups as junction 1. */
     [2] = {
         .dir_present  = { [GL_DIR_W]=true, [GL_DIR_E]=true, [GL_DIR_S]=true },
-        .dirs_phase0  = { GL_DIR_W, GL_DIR_S }, .n_dirs_phase0 = 2,
-        .dirs_phase2  = { GL_DIR_E },           .n_dirs_phase2 = 1,
+        .dirs_phase0  = { GL_DIR_W, GL_DIR_E }, .n_dirs_phase0 = 2,
+        .dirs_phase2  = { GL_DIR_S },           .n_dirs_phase2 = 1,
     },
     /* incrocio4: 4 bracci N, E, W, S */
     [3] = {

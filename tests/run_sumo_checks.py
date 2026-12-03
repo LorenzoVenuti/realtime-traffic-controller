@@ -137,7 +137,7 @@ class FaultProxy:
             raise AssertionError(f"fault proxy failed: {self.errors}")
 
 
-def case(binary, out, mode, scale, duration, route_file=None, priority_ids=(), seed=123):
+def case(binary, out, mode, scale, duration, route_file=None, priority_ids=(), seed=123, controller_args=(), sumo_cpus=None):
     out.mkdir()
     if mode == "shutdown":
         duration = 48
@@ -161,12 +161,15 @@ def case(binary, out, mode, scale, duration, route_file=None, priority_ids=(), s
             sumo_args += ["--fcd-output",str(out / "priority-fcd.xml"),
                           "--device.fcd.probability","0",
                           "--device.fcd.explicit",",".join(priority_ids)]
+        if sumo_cpus is not None:
+            sumo_args = ["taskset","-c",sumo_cpus] + sumo_args
         sumo = subprocess.Popen(sumo_args,
             cwd=out, stdin=subprocess.DEVNULL, stdout=sumo_log, stderr=subprocess.STDOUT)
         started = time.monotonic()
         try:
             args = [str(binary), "--traci-port", str(port), "--time-scale", str(scale),
                     "--sim-end", str(duration), "--log-dir", str(out)]
+            args += list(controller_args)
             if mode == "freeze":
                 args += ["--freeze-task", "phase_planner@0.5"]
             result = subprocess.run(args, cwd=out, stdin=subprocess.DEVNULL,
@@ -235,6 +238,7 @@ def main():
     parser.add_argument("--time-scale", type=float, default=0.03)
     parser.add_argument("--sim-end", type=float, default=600)
     parser.add_argument("--cases", nargs="+", default=["normal", "missing", "reject", "stall", "freeze", "overflow", "transition_fault", "shutdown"])
+    parser.add_argument("--diagnose-io", action="store_true", help="Record optional SIMSTEP socket timing")
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -247,10 +251,12 @@ def main():
             "sumo": subprocess.check_output(["sumo", "--version"], text=True).splitlines()[0],
             "time_scale": args.time_scale, "purpose": "runtime observations; not hard-RT validation",
             "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
+    meta["io_diagnostics"] = args.diagnose_io
     (out / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
     summaries = []
     for mode in args.cases:
-        summary = case(binary, out / mode, mode, args.time_scale, args.sim_end)
+        summary = case(binary, out / mode, mode, args.time_scale, args.sim_end,
+                       controller_args=["--diagnose-io"] if args.diagnose_io else [])
         summaries.append(summary)
         print(json.dumps(summary), flush=True)
         (out / "summary.json").write_text(json.dumps(summaries, indent=2) + "\n")

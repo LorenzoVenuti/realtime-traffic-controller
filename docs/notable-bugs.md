@@ -1,9 +1,9 @@
-# Five bugs worth writing down
+# Bugs worth writing down
 
-> Historical 0.1.0 material. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
+> Sections 1–5 preserve historical 0.1.0 material; section 6 records the December 3, 2026 planner correction. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
 
 Every one of these was found by observation, not by reasoning about the code. Three of the
-five appeared **only after changing the execution environment or the time scale** — which is
+first five appeared **only after changing the execution environment or the time scale** — which is
 itself the lesson: a real-time system tested in one environment has been tested in one
 environment.
 
@@ -153,11 +153,20 @@ a while trusting a number that came from a wrong assumption rather than a wrong 
 
 ---
 
+## 6. The planner counted a red approach as the active green
+
+The December 3 endurance run completed 1,110 of 1,224 trips; all 114 missing arrivals were ordinary vehicles departing from the south entry. The final snapshot contained only 18 active vehicles, while recorded insertion delays reached 1,279.1 simulated seconds. Those observations exposed an accumulating entry queue.
+
+The compiled topology grouped south with west in phase 0 at intersections 1 and 3. In the actual network, south uses controlled links 4–7, which are red in phase 0 and green in phase 2. East was assigned to phase 2 even though its main service phase is 0. As a result, south's red queue could prolong phase 0, and the same queue could shorten its actual green phase after the minimum duration.
+
+The correction assigns west/east to phase 0 and south to phase 2. A regression compiles the real configuration and checks all four intersections against the independent SUMO XML. Always-green right turns do not determine the main service group. No lock, I/O, deadline, vehicle demand or simulation endpoint is changed. The [timing analysis](analysis.md) records the functional replay separately from the original timing failures.
+
+---
+
 ## The pattern
 
 Bugs 3, 4 and 5 have the same shape: **the code was fine, the assumptions about the environment
 were not.** Reduced time-scale broke a threshold expressed in periods; a virtualised guest broke
 a threshold tuned on native hardware; a two-cadence task broke a single-period deadline model.
 
-None of them would have been found by reading the code more carefully. All of them were found
-by running it somewhere else.
+Those three were found by changing the execution conditions. Bug 6 adds a model-consistency lesson: validate the planner against the controlled links actually loaded by the simulator, rather than trusting matching comments or short successful runs.

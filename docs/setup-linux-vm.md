@@ -2,6 +2,8 @@
 
 > Historical 0.1.0 material. Current role priorities, timing contracts, convoy behavior and proof limits are in [the timing model](analysis.md) and [version 0.2 validation](CONVOY_VALIDATION.md). Earlier RM/WCET/hard-guarantee or measurement claims below retain their original scope.
 
+> Current diagnostics: use the guarded commands in [verification](../tests/README.md). Actual FIFO/priority/affinity are read back; temporary capabilities are removed by the new runners. A common guest CPU is not a physical host CPU reservation. The current generic PREEMPT_DYNAMIC guest runs in voluntary mode. An explicitly authorized December 1 experiment temporarily selected full, still observed misses, and restored voluntary with independent readback. No permanent kernel, boot, service or host configuration was changed. The legacy shell measurement runner below belongs to the historical dataset and does not provide the new cleanup/acceptance gates.
+
 The controller runs on macOS, but it falls back to `SCHED_OTHER` there: no real-time policy,
 no CPU affinity, no meaningful timing measurements. **Every number in
 [analysis.md](analysis.md) comes from Linux**, and this is how that environment was built.

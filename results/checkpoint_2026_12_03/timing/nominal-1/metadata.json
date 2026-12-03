@@ -1,0 +1,38 @@
+{
+  "kind": "controller",
+  "kernel": "6.8.0-151-generic",
+  "time_scale": 1,
+  "cpu": 0,
+  "duration_sim_s": 600,
+  "binary_sha256": "b4c5fc26729959459a797c20ed61218382af3c8f90f2dd9a9657943c6808ea4d",
+  "completed": true,
+  "hard_rt_proven": false,
+  "traced": true,
+  "io_diagnostics": true,
+  "actual_scheduling": [
+    {
+      "task": "watchdog",
+      "policy": "SCHED_FIFO",
+      "priority": "95",
+      "cpu": "0"
+    },
+    {
+      "task": "emergency_handler",
+      "policy": "SCHED_FIFO",
+      "priority": "94",
+      "cpu": "0"
+    },
+    {
+      "task": "phase_planner",
+      "policy": "SCHED_FIFO",
+      "priority": "90",
+      "cpu": "0"
+    },
+    {
+      "task": "traci_gateway",
+      "policy": "SCHED_FIFO",
+      "priority": "93",
+      "cpu": "0"
+    }
+  ]
+}

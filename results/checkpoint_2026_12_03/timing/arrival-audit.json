@@ -1,0 +1,20 @@
+{
+  "expected": 1224,
+  "observed": 1110,
+  "missing": 114,
+  "missing_by_type": {
+    "car": 114
+  },
+  "missing_by_route": {
+    "route_south_north": 38,
+    "route_south_west": 39,
+    "route_south_east": 37
+  },
+  "missing_scheduled_departure_range_s": [
+    1972.5,
+    2997.5
+  ],
+  "max_observed_insertion_delay_s": 1279.1,
+  "active_vehicles_at_final_snapshot": 18,
+  "inference": "The final active count and missing-arrival count are consistent with 96 vehicles still waiting for insertion; their identities were not directly recorded."
+}

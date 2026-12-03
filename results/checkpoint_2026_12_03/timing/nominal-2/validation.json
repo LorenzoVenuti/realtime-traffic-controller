@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "errors": [],
+  "functional": {
+    "priority_arrivals": 4,
+    "all_arrivals": 124,
+    "restorations_after_both_clear": 6,
+    "observed_departures_s": {
+      "ambulance_0": 60.0,
+      "police_0": 67.7,
+      "ambulance_1": 240.0,
+      "ambulance_2": 250.0
+    },
+    "crossings_s": {
+      "ambulance_0": {
+        "0": 76.1,
+        "1": 87.9,
+        "2": 108.2
+      },
+      "police_0": {
+        "0": 81.3,
+        "1": 91.0,
+        "2": 106.2
+      },
+      "ambulance_1": {
+        "0": 256.1,
+        "1": 267.9,
+        "2": 285.9
+      },
+      "ambulance_2": {
+        "0": 261.8,
+        "1": 274.3,
+        "2": 288.0
+      }
+    },
+    "contract": {
+      "critical_requests": 12,
+      "confirmed_transitions": 12,
+      "signal_records": 28,
+      "max_origin_to_final_ms": 4006.83,
+      "max_origin_to_final_sim_s": 4.0
+    }
+  },
+  "contract": {
+    "critical_requests": 12,
+    "confirmed_transitions": 12,
+    "signal_records": 28,
+    "max_origin_to_final_ms": 4006.83,
+    "max_origin_to_final_sim_s": 4.0
+  },
+  "summary": {
+    "contract": {
+      "critical_requests": 12,
+      "confirmed_transitions": 12,
+      "signal_records": 28,
+      "max_origin_to_final_ms": 4006.83,
+      "max_origin_to_final_sim_s": 4.0
+    },
+    "mode": "convoy",
+    "exit": 0,
+    "elapsed_s": 600.318,
+    "confirmed_all_red": 0,
+    "confirmed_emergency": 6,
+    "jobs": 28200,
+    "arrivals": 124
+  }
+}

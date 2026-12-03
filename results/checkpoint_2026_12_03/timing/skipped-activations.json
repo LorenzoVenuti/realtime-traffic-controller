@@ -1,0 +1,84 @@
+[
+  {
+    "task": "traci_gateway",
+    "job": 33895,
+    "at_s": 1694.75117626,
+    "wake_ms": 78.650197,
+    "after_start_ms": 3.035054,
+    "response_ms": 81.685251,
+    "cpu_ms": 0.170708,
+    "period_ms": 50.0,
+    "deadline_ms": 100.0,
+    "skipped": 1,
+    "io": [
+      {
+        "sim_time_s": "1694.800",
+        "start_ns": "13777450492276",
+        "end_ns": "13777453270878",
+        "result": "0",
+        "wait_ns": "2690396",
+        "send_ns": "70915",
+        "receive_ns": "12167",
+        "bytes_sent": "14",
+        "bytes_received": "1033",
+        "wait_calls": "3",
+        "send_calls": "1",
+        "receive_calls": "2"
+      }
+    ],
+    "trace": {
+      "task": "traci_gateway",
+      "job": 33895,
+      "wake_ms": 78.650197,
+      "recorded_miss": false,
+      "timer_armed_before_release_ms": 49.959156,
+      "timer_delay_ms": 78.194041,
+      "runnable_to_switch_ms": 0.42124,
+      "switch_to_start_ms": 0.033291,
+      "classification": "timer_delivery",
+      "matched_timer": true,
+      "events_in_window": 85
+    }
+  },
+  {
+    "task": "traci_gateway",
+    "job": 68683,
+    "at_s": 3434.20117626,
+    "wake_ms": 50.281446,
+    "after_start_ms": 3.994797,
+    "response_ms": 54.276243,
+    "cpu_ms": 0.243792,
+    "period_ms": 50.0,
+    "deadline_ms": 100.0,
+    "skipped": 1,
+    "io": [
+      {
+        "sim_time_s": "3434.200",
+        "start_ns": "15516872123483",
+        "end_ns": "15516875196455",
+        "result": "0",
+        "wait_ns": "2958515",
+        "send_ns": "85208",
+        "receive_ns": "20251",
+        "bytes_sent": "14",
+        "bytes_received": "1033",
+        "wait_calls": "3",
+        "send_calls": "1",
+        "receive_calls": "2"
+      }
+    ],
+    "trace": {
+      "task": "traci_gateway",
+      "job": 68683,
+      "wake_ms": 50.281446,
+      "recorded_miss": false,
+      "timer_armed_before_release_ms": 49.958398,
+      "timer_delay_ms": 2.412129,
+      "runnable_to_switch_ms": 47.806817,
+      "switch_to_start_ms": 0.036667,
+      "classification": "dispatch",
+      "matched_timer": true,
+      "events_in_window": 111
+    }
+  }
+]

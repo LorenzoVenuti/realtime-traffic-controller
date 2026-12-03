@@ -29,6 +29,7 @@ typedef struct {
     uint64_t snapshot_age_ns;
     uint64_t sample_age_ns;
     uint64_t cancelled_releases;
+    uint64_t sleep_enter_ns, previous_end_ns, period_ns, deadline_ns;
 } gl_job_record_t;
 
 static gl_job_record_t G_buf[GL_LOGBUF_CAPACITY];
@@ -72,6 +73,17 @@ void gl_logbuf_complete(size_t index, uint64_t end_ns, int miss, uint64_t cpu_ns
     G_buf[index].cancelled_releases = cancelled_releases;
 }
 
+void gl_logbuf_activation(size_t index, uint64_t sleep_enter_ns,
+                          uint64_t previous_end_ns, uint64_t period_ns,
+                          uint64_t deadline_ns)
+{
+    if (index == SIZE_MAX) return;
+    G_buf[index].sleep_enter_ns = sleep_enter_ns;
+    G_buf[index].previous_end_ns = previous_end_ns;
+    G_buf[index].period_ns = period_ns;
+    G_buf[index].deadline_ns = deadline_ns;
+}
+
 /* mkdir della sola directory immediatamente contenente 'path' (non
  * ricorsivo: sufficiente per la convenzione "logs/nomefile.csv"). */
 static void ensure_parent_dir(const char *path)
@@ -96,7 +108,7 @@ int gl_logbuf_flush_csv(const char *path)
         return -1;
     }
 
-    fprintf(f, "task,job_seq,release_ns,start_ns,end_ns,response_ns,miss,cpu_ns,simstep_roundtrip_ns,resynced_releases,snapshot_age_ns,body_end_ns,instrumentation_ns,sample_age_ns,cancelled_releases\n");
+    fprintf(f, "task,job_seq,release_ns,start_ns,end_ns,response_ns,miss,cpu_ns,simstep_roundtrip_ns,resynced_releases,snapshot_age_ns,body_end_ns,instrumentation_ns,sample_age_ns,cancelled_releases,sleep_enter_ns,previous_end_ns,period_ns,deadline_ns\n");
 
     size_t n = atomic_load(&G_count);
     if (n > GL_LOGBUF_CAPACITY) n = GL_LOGBUF_CAPACITY;
@@ -117,7 +129,11 @@ int gl_logbuf_flush_csv(const char *path)
         fprintf(f, ",%llu,%llu,", (unsigned long long)r->body_end_ns,
                 (unsigned long long)(r->end_ns - r->body_end_ns));
         if (r->sample_age_ns != UINT64_MAX) fprintf(f, "%llu", (unsigned long long)r->sample_age_ns);
-        fprintf(f,",%llu\n",(unsigned long long)r->cancelled_releases);
+        fprintf(f,",%llu,%llu,%llu,%llu,%llu\n",(unsigned long long)r->cancelled_releases,
+                (unsigned long long)r->sleep_enter_ns,
+                (unsigned long long)r->previous_end_ns,
+                (unsigned long long)r->period_ns,
+                (unsigned long long)r->deadline_ns);
     }
 
     int io_error = ferror(f);

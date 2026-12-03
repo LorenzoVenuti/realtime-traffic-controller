@@ -3,6 +3,34 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Append activation timestamps and configured contracts to job evidence; verify Linux worker CPU, FIFO policy and priority at strict startup.
+- Add buffered wake-up/runtime probes, bounded optional perf capture, timer correlation and guarded nominal campaigns.
+- Add an offline Italian HTML report with per-task charts, all exceptional activations and individual job breakdowns.
+- Add an explicitly opt-in temporary guest preemption comparison with restoration and interruption checks.
+- Add opt-in SIMSTEP readiness/send/receive evidence, including failed exchanges, and matching per-job report details.
+
+### Fixed
+
+- Align planner queue groups at intersections 1 and 3 with SUMO: west/east in phase 0 and south in phase 2; verify the compiled configuration against actual controlled links.
+
+- Fail explicitly on a periodic sleep error instead of opening a phantom job.
+- Wait for perf's event-enable acknowledgement before launching measured jobs; expose uncovered activations in trace analysis.
+- Respect the HTML hidden attribute in timing-report controls so the show-more button appears only when additional exceptional rows exist.
+
+### Validation and limitations
+
+- After the phase-group correction, a matched accelerated Linux replay completes 1,224/1,224 arrivals versus 1,119/1,224 unchanged; no vehicles remain running or waiting. All eight original functional/fault and three convoy cases pass. Corrected nominal timing is still pending.
+
+- December 3: three 600-second nominal runs pass. The one-hour experiment records 169,208 jobs with zero misses but two gateway skips and 1,110/1,224 arrivals; overall acceptance fails. All 24 priority vehicles arrive and all 72 critical transitions satisfy their checked deadlines.
+
+- 69 focused tests pass on both Linux and macOS. December 3 Linux checks verify perf readiness and all eight accelerated functional cases; one long-convoy TraCI startup failure and its successful targeted repeat remain explicit.
+- The December 1 nominal campaign passes one 600-second run and fails the next on a gateway miss; its one-hour case is gated off. December 3 observations are recorded separately in the timing analysis.
+- Empty-runtime timing failures persist with temporary generic full preemption. Original voluntary mode and temporary capabilities are restored; root-cause attribution and native hard-real-time bounds remain open.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

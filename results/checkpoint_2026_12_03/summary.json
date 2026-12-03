@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-03",
+  "focused_tests": {
+    "macos": 69,
+    "linux": 69
+  },
+  "functional_fault_cases_passed": 8,
+  "convoy_cases_passed": 3,
+  "nominal_before_phase_fix": {
+    "nominal-1": {
+      "watchdog": {
+        "jobs": 3000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "emergency_handler": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "phase_planner": {
+        "jobs": 1200,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "traci_gateway": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    "nominal-2": {
+      "watchdog": {
+        "jobs": 3000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "emergency_handler": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "phase_planner": {
+        "jobs": 1200,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "traci_gateway": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    "nominal-3": {
+      "watchdog": {
+        "jobs": 3000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "emergency_handler": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "phase_planner": {
+        "jobs": 1200,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "traci_gateway": {
+        "jobs": 12000,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      }
+    },
+    "sustained-3600s": {
+      "watchdog": {
+        "jobs": 18001,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "emergency_handler": {
+        "jobs": 72004,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "phase_planner": {
+        "jobs": 7201,
+        "misses": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "traci_gateway": {
+        "jobs": 72002,
+        "misses": 0,
+        "skipped": 2,
+        "cancelled": 0
+      }
+    }
+  },
+  "nominal_sustained_before_phase_fix": {
+    "passed": false,
+    "arrivals": 1110,
+    "expected": 1224,
+    "gateway_skips": 2,
+    "deadline_misses": 0,
+    "priority_arrivals": 24,
+    "critical_transitions": 72
+  },
+  "matched_accelerated_phase_fix": {
+    "time_scale": 0.03,
+    "seed": 123,
+    "duration_sim_s": 3600,
+    "before_arrivals": 1119,
+    "after_arrivals": 1224,
+    "expected": 1224,
+    "before_running": 19,
+    "before_waiting": 86,
+    "after_running": 0,
+    "after_waiting": 0,
+    "before_south_max_insertion_delay_s": 1199.0,
+    "after_south_max_insertion_delay_s": 2.5,
+    "priority_arrivals": 24,
+    "critical_transitions": 72,
+    "safe_restorations": 36
+  },
+  "corrected_nominal_timing": "pending; competing host jobs remain active",
+  "hard_rt_proven": false
+}

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # run_measurement.sh — timing run on Linux with real SCHED_FIFO.
+# Historical v0.1.0 workflow. Current guarded campaigns use
+# run_timing_validation.py, including capability cleanup and nominal gates.
+# This legacy runner leaves any granted capability on its binary.
 #
 # This is the script every number in docs/analysis.md comes from. It must run on
 # the Linux guest, not on macOS: without SCHED_FIFO and CPU affinity the numbers
