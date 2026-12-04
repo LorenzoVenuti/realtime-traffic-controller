@@ -1,0 +1,42 @@
+{
+  "checkpoint_commit": "8f25b867152e86e8ed72b1036f84039e7a8029f2",
+  "created_at_utc": "2026-12-04T01:02:12.872454+00:00",
+  "deck_sha256": "c491b1dd548f9777fa909547d98451fdb19a948449401891231969f956d183b1",
+  "slides": 5,
+  "screenshot_capture": {
+    "purpose": "Real SUMO GUI screenshots from a separate accelerated demonstration replay, not nominal timing evidence",
+    "time_scale": 0.03,
+    "seed": 123,
+    "duration_sim_s": 600,
+    "controller_exit": 0,
+    "controller_sha256": "503587d6a70f93cfe4effc031dd6e766d504ddfe1ce3f7e8adabf1ffdaa5f452",
+    "routes_sha256": "f5afd570c6603226e85a76cfbfc8658a285076be59fd06d17aed8e553197f4ce",
+    "arrivals": 124,
+    "images": [
+      {
+        "name": "priority-80.png",
+        "bytes": 6715
+      },
+      {
+        "name": "priority-75.png",
+        "bytes": 6819
+      },
+      {
+        "name": "network-105.png",
+        "bytes": 6658
+      }
+    ]
+  },
+  "report_captures": {
+    "traffic-table.png": "artifacts/phase-mapping-2026-12-03/comparison.html, first section",
+    "software-checks.png": "artifacts/phase-mapping-2026-12-03/comparison.html, second section",
+    "timing-table.png": "latest five-run view of artifacts/timing-2026-12-03/report.html, first table"
+  },
+  "validation": {
+    "package_integrity": "pass",
+    "layout_findings": 0,
+    "first_party_import": "pass",
+    "visual_review": "all five slides",
+    "powerpoint_application": "not opened"
+  }
+}

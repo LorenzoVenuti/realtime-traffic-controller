@@ -1,0 +1,29 @@
+{
+  "mac_focused_tests": {
+    "passed": true,
+    "tests": 69,
+    "command": "PYTHONDONTWRITEBYTECODE=1 make -C controller test"
+  },
+  "linux_focused_tests": {
+    "passed": true,
+    "tests": 69
+  },
+  "clean_mac_and_linux_builds": true,
+  "clang_topology_analysis": {
+    "passed": true,
+    "diagnostics": 0
+  },
+  "regression_red_before_fix": {
+    "failures": 4,
+    "scope": "east/south at intersections 1 and 3"
+  },
+  "regression_green_after_fix": true,
+  "lock_and_dead_code_review": "Table-only runtime change; no lock edges, threads or new runtime symbols. All configured approaches exercised by the XML consistency check; existing contention/shutdown tests pass.",
+  "controlled_nominal_timing_after_fix": "not run; waiting for competing host jobs to finish",
+  "original_timing_endurance": {
+    "arrivals": 1110,
+    "expected": 1224,
+    "gateway_skips": 2,
+    "status": "preserved unchanged; different workload timing from this accelerated comparison"
+  }
+}
